@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>Registro de Preços - Atas de Adesão (Carona) - Portal da Transparência MG</title>
+    <title>Registro de Preços - Atas Gerenciadas pelo Estado e Adesões (Carona) - Portal da Transparência MG</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -358,6 +358,29 @@
         .criterio-box p { font-size: 12.5px; color: #475569; margin: 0; line-height: 1.5; }
 
         /* ============================================================
+           15b. SELETOR DE MÓDULO (Gerenciadas x Carona) E BADGES
+        ============================================================ */
+        .module-switcher { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+        .module-btn {
+            flex: 1; min-width: 240px; display: flex; align-items: center; gap: 12px; text-align: left;
+            background: white; border: 2px solid #e5e9ef; border-radius: 12px; padding: 14px 18px; cursor: pointer;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05); transition: all 0.2s ease; color: var(--primary-dark);
+        }
+        .module-btn:hover { border-color: #20445d; }
+        .module-btn .module-icon { width: 42px; height: 42px; border-radius: 10px; background: #eef1f6; color: #20445d; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .module-btn .module-icon .material-icons { font-size: 22px !important; }
+        .module-btn .module-title { font-size: 14px; font-weight: 700; display: block; }
+        .module-btn .module-desc { font-size: 11.5px; color: #64748b; font-weight: 500; display: block; margin-top: 2px; }
+        .module-btn.active { background: #20445d; border-color: #20445d; color: white; box-shadow: 0 6px 16px rgba(32,68,93,0.25); }
+        .module-btn.active .module-icon { background: rgba(255,255,255,0.15); color: white; }
+        .module-btn.active .module-desc { color: #d5e0ea; }
+
+        .badge-vigente   { background: #dcf5e7; color: #0f6b3a; border: 1px solid #b2e6c8; }
+        .badge-vencendo  { background: #fff4d6; color: #8a5a00; border: 1px solid #f5dc9a; }
+        .badge-encerrada { background: #e9ecef; color: #495057; border: 1px solid #ced4da; }
+        .objeto-cell { min-width: 260px; }
+
+        /* ============================================================
            16. RESPONSIVIDADE
         ============================================================ */
         @media (max-width: 992px) { .container-fluid, .dashboard-container { padding: 0 15px !important; } }
@@ -367,6 +390,7 @@
             .nav-tabs { flex-wrap: nowrap !important; gap: 6px; min-width: max-content; }
             .nav-tabs .nav-link { width: auto; justify-content: flex-start; font-size: 12px; padding: 8px 12px !important; border-radius: 8px !important; white-space: nowrap; }
             .filters-row { flex-direction: column; }
+            .module-btn { min-width: 100%; padding: 10px 14px; }
             .filter-group { min-width: 100%; width: 100%; }
             .botoes-abaixo { flex-direction: column; }
             .toolbar-right input { width: 100% !important; }
@@ -392,30 +416,18 @@
 <div class="main-container">
     <div class="container-fluid dashboard-container">
 
-        <!-- Navegação por abas -->
-        <div class="nav-tabs-container">
-            <ul class="nav nav-tabs" id="dashboardTabs" role="tablist">
-                <li class="nav-item">
-                    <button class="nav-link active" id="visao-geral-tab" data-bs-toggle="tab" data-bs-target="#visao-geral">
-                        <i class="material-icons">bar_chart</i>Visão Geral
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="consulta-tab" data-bs-toggle="tab" data-bs-target="#consulta">
-                        <i class="material-icons">fact_check</i>Consulta Individual
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="dicionario-tab" data-bs-toggle="tab" data-bs-target="#dicionario">
-                        <i class="material-icons">menu_book</i>Dicionário de Dados
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="downloads-tab" data-bs-toggle="tab" data-bs-target="#downloads">
-                        <i class="material-icons">download</i>Downloads
-                    </button>
-                </li>
-            </ul>
+        <!-- Seletor de módulo -->
+        <div class="module-switcher" id="moduleSwitcher">
+            <button class="module-btn active" data-modulo="gerenciadas" onclick="mudarModulo('gerenciadas')">
+                <span class="module-icon"><i class="material-icons">account_balance</i></span>
+                <span><span class="module-title">Atas Gerenciadas pelo Estado</span>
+                <span class="module-desc">Registros de preços realizados pelo Estado de MG (compras centrais e estaduais)</span></span>
+            </button>
+            <button class="module-btn" data-modulo="carona" onclick="mudarModulo('carona')">
+                <span class="module-icon"><i class="material-icons">handshake</i></span>
+                <span><span class="module-title">Adesões (Carona)</span>
+                <span class="module-desc">Atas de outros órgãos às quais o Estado de MG aderiu</span></span>
+            </button>
         </div>
 
         <!-- Data de atualização -->
@@ -426,19 +438,66 @@
             </div>
         </div>
 
-        <!-- Conteúdo das abas -->
-        <div class="tab-content" id="dashboardTabsContent">
-            <div class="tab-pane fade show active" id="visao-geral" role="tabpanel">
-                <div id="visao-geral-content"></div>
+        <!-- ===================== MÓDULO: ATAS GERENCIADAS PELO ESTADO ===================== -->
+        <div class="modulo" id="modulo-gerenciadas">
+            <div class="nav-tabs-container" style="margin-top:0;">
+                <ul class="nav nav-tabs" id="tabsGE" role="tablist">
+                    <li class="nav-item"><button class="nav-link active" id="ge-visao-tab" data-bs-toggle="tab" data-bs-target="#ge-visao"><i class="material-icons">bar_chart</i>Visão Geral</button></li>
+                    <li class="nav-item"><button class="nav-link" id="ge-consulta-tab" data-bs-toggle="tab" data-bs-target="#ge-consulta"><i class="material-icons">fact_check</i>Consulta Individual</button></li>
+                    <li class="nav-item"><button class="nav-link" id="ge-dicionario-tab" data-bs-toggle="tab" data-bs-target="#ge-dicionario"><i class="material-icons">menu_book</i>Dicionário de Dados</button></li>
+                    <li class="nav-item"><button class="nav-link" id="ge-downloads-tab" data-bs-toggle="tab" data-bs-target="#ge-downloads"><i class="material-icons">download</i>Downloads</button></li>
+                </ul>
             </div>
-            <div class="tab-pane fade" id="consulta" role="tabpanel">
-                <div id="consulta-content"></div>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="ge-visao" role="tabpanel"><div id="ge-visao-content"></div></div>
+                <div class="tab-pane fade" id="ge-consulta" role="tabpanel"><div id="ge-consulta-content"></div></div>
+                <div class="tab-pane fade" id="ge-dicionario" role="tabpanel"><div id="ge-dicionario-content"></div></div>
+                <div class="tab-pane fade" id="ge-downloads" role="tabpanel"><div id="ge-downloads-content"></div></div>
             </div>
-            <div class="tab-pane fade" id="dicionario" role="tabpanel">
-                <div id="dicionario-content"></div>
+        </div>
+
+        <!-- ===================== MÓDULO: ADESÕES (CARONA) ===================== -->
+        <div class="modulo" id="modulo-carona" style="display:none;">
+            <!-- Navegação por abas -->
+            <div class="nav-tabs-container" style="margin-top:0;">
+                <ul class="nav nav-tabs" id="dashboardTabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" id="visao-geral-tab" data-bs-toggle="tab" data-bs-target="#visao-geral">
+                            <i class="material-icons">bar_chart</i>Visão Geral
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="consulta-tab" data-bs-toggle="tab" data-bs-target="#consulta">
+                            <i class="material-icons">fact_check</i>Consulta Individual
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="dicionario-tab" data-bs-toggle="tab" data-bs-target="#dicionario">
+                            <i class="material-icons">menu_book</i>Dicionário de Dados
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="downloads-tab" data-bs-toggle="tab" data-bs-target="#downloads">
+                            <i class="material-icons">download</i>Downloads
+                        </button>
+                    </li>
+                </ul>
             </div>
-            <div class="tab-pane fade" id="downloads" role="tabpanel">
-                <div id="downloads-content"></div>
+
+            <!-- Conteúdo das abas -->
+            <div class="tab-content" id="dashboardTabsContent">
+                <div class="tab-pane fade show active" id="visao-geral" role="tabpanel">
+                    <div id="visao-geral-content"></div>
+                </div>
+                <div class="tab-pane fade" id="consulta" role="tabpanel">
+                    <div id="consulta-content"></div>
+                </div>
+                <div class="tab-pane fade" id="dicionario" role="tabpanel">
+                    <div id="dicionario-content"></div>
+                </div>
+                <div class="tab-pane fade" id="downloads" role="tabpanel">
+                    <div id="downloads-content"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -449,7 +508,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content modal-creative">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="material-icons">description</i> Detalhes da Ata de Adesão</h5>
+                <h5 class="modal-title"><i class="material-icons">description</i> <span id="modalTitulo">Detalhes da Ata de Adesão</span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="modalContent"></div>
@@ -479,7 +538,12 @@
 // ============================================================
 // 1. CONFIGURAÇÕES E VARIÁVEIS GLOBAIS
 // ============================================================
-const CSV_URL = 'https://raw.githubusercontent.com/transparencia-mg/portal_registro_precos/main/dataset/data/atas.csv';
+const CSV_BASE = 'https://raw.githubusercontent.com/transparencia-mg/portal_registro_precos/main/dataset/data/';
+// Adesões (carona): usa atas_carona.csv; se ainda não existir, cai no antigo atas.csv
+const CSV_URLS_CARONA = [CSV_BASE + 'atas_carona.csv', CSV_BASE + 'atas.csv'];
+// Atas gerenciadas pelo Estado (registros de preços realizados por MG)
+const CSV_URLS_GE = [CSV_BASE + 'atas_realizadas.csv'];
+const DIAS_ALERTA_VENCIMENTO = 90;
 const DADOS_MG_URL = 'https://www.dados.mg.gov.br';
 
 let dadosCompletos = [];   // uma linha por ata (já parseada)
@@ -602,31 +666,60 @@ function parseAta(row, idx) {
 // ============================================================
 // 4. CARREGAMENTO DOS DADOS
 // ============================================================
-function carregarDados() {
-    mostrarLoading(true, 'Carregando atas de adesão...');
-    Papa.parse(CSV_URL, {
-        download: true,
-        header: true,
-        delimiter: ';',
-        skipEmptyLines: true,
-        complete: function(results) {
-            const rows = results.data.filter(r => (r.sigla && r.sigla.trim() !== '') || (r.orgao && r.orgao.trim() !== ''));
-            dadosCompletos = rows.map((r, i) => parseAta(r, i));
-            mostrarLoading(false);
-            atualizarCabecalho();
-            renderizarVisaoGeral();
-            renderizarConsulta();
-            renderizarDicionario();
-            renderizarDownloads();
-            setTimeout(iframeUpdateHeight, 300);
-        },
-        error: function(err) {
-            mostrarLoading(false);
-            document.getElementById('visao-geral-content').innerHTML =
-                '<div class="filter-container text-center" style="color:#b93c42;"><i class="material-icons" style="font-size:32px;">error_outline</i><p style="margin-top:8px;font-size:13px;">Não foi possível carregar os dados do CSV. Tente novamente mais tarde.</p></div>';
-            console.error('Erro ao carregar CSV:', err);
-        }
-    });
+async function baixarCSV(urls) {
+    for (const u of urls) {
+        try {
+            const r = await fetch(u, { cache: 'no-cache' });
+            if (r.ok) return { url: u, texto: await r.text() };
+        } catch (e) { /* tenta a próxima URL */ }
+    }
+    throw new Error('CSV indisponível: ' + urls.join(', '));
+}
+
+function lerCSV(texto) {
+    return Papa.parse(texto.replace(/^﻿/, ''), { header: true, delimiter: ';', skipEmptyLines: true }).data;
+}
+
+function htmlErroCarga(msg) {
+    return '<div class="filter-container text-center" style="color:#b93c42;margin-top:15px;"><i class="material-icons" style="font-size:32px;">error_outline</i><p style="margin-top:8px;font-size:13px;">' + msg + '</p></div>';
+}
+
+async function carregarDados() {
+    mostrarLoading(true, 'Carregando atas...');
+    const [resCarona, resGE] = await Promise.allSettled([baixarCSV(CSV_URLS_CARONA), baixarCSV(CSV_URLS_GE)]);
+    mostrarLoading(false);
+
+    // ---- Adesões (carona)
+    if (resCarona.status === 'fulfilled') {
+        window.csvCaronaUrl = resCarona.value.url;
+        const rows = lerCSV(resCarona.value.texto).filter(r => (r.sigla && r.sigla.trim() !== '') || (r.orgao && r.orgao.trim() !== ''));
+        dadosCompletos = rows.map((r, i) => parseAta(r, i));
+        renderizarVisaoGeral();
+        renderizarConsulta();
+    } else {
+        console.error(resCarona.reason);
+        document.getElementById('visao-geral-content').innerHTML = htmlErroCarga('Não foi possível carregar as atas de adesão (carona). Tente novamente mais tarde.');
+    }
+    renderizarDicionario();
+    renderizarDownloads();
+
+    // ---- Atas gerenciadas pelo Estado
+    if (resGE.status === 'fulfilled') {
+        window.csvGEUrl = resGE.value.url;
+        const rows = lerCSV(resGE.value.texto).filter(r => (r.numero_da_ata && r.numero_da_ata.trim() !== '') || (r.objeto && r.objeto.trim() !== ''));
+        dadosGE = rows.map((r, i) => parseAtaGE(r, i));
+        renderizarVisaoGeralGE();
+        renderizarConsultaGE();
+    } else {
+        console.error(resGE.reason);
+        document.getElementById('ge-visao-content').innerHTML = htmlErroCarga('Não foi possível carregar as atas gerenciadas pelo Estado. Tente novamente mais tarde.');
+    }
+    renderizarDicionarioGE();
+    renderizarDownloadsGE();
+
+    atualizarCabecalho();
+    aplicarModuloDaURL();
+    setTimeout(iframeUpdateHeight, 300);
 }
 
 // Data exibida = data do último commit que alterou a pasta "dataset" no GitHub.
@@ -1030,6 +1123,7 @@ window.compartilharLinkCI = function() {
     const tipo = document.getElementById('filtroTipoCI').value;
     const entidade = document.getElementById('filtroEntidadeCI').value.trim();
     const params = new URLSearchParams();
+    params.set('modulo', 'carona');
     if (ano) params.set('ano', ano);
     if (orgao) params.set('orgao', orgao);
     if (tipo) params.set('tipo', tipo);
@@ -1126,6 +1220,7 @@ window.abrirModalAta = function(id) {
     const d = dadosCompletos.find(x => x.id === id);
     if (!d) return;
     modalAtaAtual = d;
+    document.getElementById('modalTitulo').textContent = 'Detalhes da Ata de Adesão (Carona)';
     document.getElementById('modalContent').innerHTML = `
         <div class="row g-2">
             <div class="col-md-6"><div class="info-item"><div class="info-label">Ano</div><div class="info-value">${escapeHtml(d.ano)}</div></div></div>
@@ -1143,8 +1238,7 @@ window.abrirModalAta = function(id) {
 
     window.__modalAberto = true;
     const modalEl = document.getElementById('detailModal');
-    const modal = new bootstrap.Modal(modalEl);
-    modal.show();
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
     modalEl.addEventListener('hidden.bs.modal', () => { window.__modalAberto = false; setTimeout(iframeUpdateHeight, 200); }, { once: true });
 };
 
@@ -1214,6 +1308,457 @@ function renderizarDownloads() {
         </div>
     `;
     document.getElementById('downloads-content').innerHTML = html;
+}
+
+// ============================================================
+// 8b. MÓDULO "ATAS GERENCIADAS PELO ESTADO"
+//     Origem: dataset/data/atas_realizadas.csv
+//     Colunas: ano;planejamento;numero_da_ata;categoria;objeto;vigencia;situacao;link_da_ata
+//     A situação é recalculada pela data de vigência (Vigente / Encerrada),
+//     para continuar correta com o passar do tempo sem precisar editar o Excel.
+// ============================================================
+let dadosGE = [];
+let dadosFiltradosGE = [];
+let filtrosGE = { ano: '', categoria: '', situacao: '' };
+let sortConfigGE = { coluna: 'vig_ord', direcao: 'desc' };
+let paginacaoGE = { paginaAtual: 1, itensPorPagina: 25 };
+let chartAnoGE = null;
+let chartCategoriaGE = null;
+
+function lerDataBR(valor) {
+    const s = (valor || '').toString().trim();
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    return null;
+}
+
+function formatarDataBR(d) {
+    if (!d) return '-';
+    return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+}
+
+function parseAtaGE(row, idx) {
+    const norm = v => (v === null || v === undefined) ? '' : v.toString().replace(/ /g, ' ').trim();
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const vig = lerDataBR(row.vigencia);
+    let situacao, dias = null;
+    if (vig) {
+        dias = Math.round((vig - hoje) / 86400000);
+        situacao = dias >= 0 ? 'Vigente' : 'Encerrada';
+    } else {
+        situacao = norm(row.situacao) || 'Encerrada';
+    }
+    return {
+        id: idx,
+        ano: norm(row.ano) || '-',
+        planejamento: norm(row.planejamento) || '-',
+        numero: norm(row.numero_da_ata) || '-',
+        categoria: norm(row.categoria) || 'Não informada',
+        objeto: norm(row.objeto) || '-',
+        vigencia: formatarDataBR(vig),
+        vig_ord: vig ? vig.getTime() : 0,
+        dias_restantes: dias,
+        situacao,
+        link_ata: norm(row.link_da_ata)
+    };
+}
+
+function badgeSituacaoGE(d) {
+    if (d.situacao === 'Vigente' && d.dias_restantes !== null && d.dias_restantes <= DIAS_ALERTA_VENCIMENTO)
+        return `<span class="badge-tipo badge-vencendo" title="Vence em ${d.dias_restantes} dia(s)">Vigente · vence em ${d.dias_restantes}d</span>`;
+    if (d.situacao === 'Vigente') return '<span class="badge-tipo badge-vigente">Vigente</span>';
+    return '<span class="badge-tipo badge-encerrada">Encerrada</span>';
+}
+
+function linkAtaGE(d) {
+    return d.link_ata
+        ? `<a class="ata-link" href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener"><i class="material-icons">picture_as_pdf</i> Abrir</a>`
+        : '<span class="nao-aplica">Não disponível</span>';
+}
+
+function ordenarLista(lista, cfg) {
+    return [...lista].sort((a, b) => {
+        let va = a[cfg.coluna], vb = b[cfg.coluna];
+        if (va === null || va === undefined) va = '';
+        if (vb === null || vb === undefined) vb = '';
+        if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toString().toLowerCase(); }
+        if (va < vb) return cfg.direcao === 'asc' ? -1 : 1;
+        if (va > vb) return cfg.direcao === 'asc' ? 1 : -1;
+        return 0;
+    });
+}
+
+function opcoesSelect(valores, selecionado, rotuloTodos) {
+    return `<option value="">${rotuloTodos}</option>` +
+        valores.map(v => `<option value="${escapeHtml(v)}" ${selecionado === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+}
+
+function obterDadosFiltradosGE() {
+    return dadosGE.filter(d => {
+        if (filtrosGE.ano && d.ano !== filtrosGE.ano) return false;
+        if (filtrosGE.categoria && d.categoria !== filtrosGE.categoria) return false;
+        if (filtrosGE.situacao && d.situacao !== filtrosGE.situacao) return false;
+        return true;
+    });
+}
+
+// ---------------- Visão Geral ----------------
+function renderizarVisaoGeralGE() {
+    const base = obterDadosFiltradosGE();
+    const vigentes = base.filter(d => d.situacao === 'Vigente');
+    const vencendo = vigentes.filter(d => d.dias_restantes !== null && d.dias_restantes <= DIAS_ALERTA_VENCIMENTO);
+    const encerradas = base.filter(d => d.situacao === 'Encerrada');
+
+    const anos = [...new Set(dadosGE.map(d => d.ano).filter(a => a !== '-'))].sort().reverse();
+    const categorias = [...new Set(dadosGE.map(d => d.categoria))].sort();
+
+    document.getElementById('ge-visao-content').innerHTML = `
+        <div class="filter-container" style="margin-top:15px;">
+            <div class="filters-row">
+                <div class="filter-group"><div class="filter-label">Ano da Ata</div>
+                    <select class="modern-select" id="filtroAnoGE">${opcoesSelect(anos, filtrosGE.ano, 'Todos')}</select></div>
+                <div class="filter-group"><div class="filter-label">Categoria</div>
+                    <select class="modern-select" id="filtroCategoriaGE">${opcoesSelect(categorias, filtrosGE.categoria, 'Todas')}</select></div>
+                <div class="filter-group"><div class="filter-label">Situação</div>
+                    <select class="modern-select" id="filtroSituacaoGE">${opcoesSelect(['Vigente','Encerrada'], filtrosGE.situacao, 'Todas')}</select></div>
+            </div>
+            <div class="botoes-abaixo">
+                <button class="btn-pesquisa" onclick="aplicarFiltrosGE()"><i class="material-icons">refresh</i> Atualizar Filtros</button>
+                <button class="btn-secondary-custom" onclick="limparFiltrosGE()"><i class="material-icons">restart_alt</i> Limpar Filtros</button>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-3"><div class="metric-card">
+                <div class="metric-header">Total de Atas <i class="material-icons">description</i></div>
+                <div class="metric-body"><div class="metric-value">${base.length.toLocaleString('pt-BR')}</div><div class="metric-sublabel">atas de registro de preços do Estado</div></div>
+            </div></div>
+            <div class="col-md-3"><div class="metric-card">
+                <div class="metric-header">Vigentes <i class="material-icons">check_circle</i></div>
+                <div class="metric-body"><div class="metric-value">${vigentes.length.toLocaleString('pt-BR')}</div><div class="metric-sublabel">vigência até hoje ou depois</div></div>
+            </div></div>
+            <div class="col-md-3"><div class="metric-card">
+                <div class="metric-header">Vencem em até ${DIAS_ALERTA_VENCIMENTO} dias <i class="material-icons">schedule</i></div>
+                <div class="metric-body"><div class="metric-value">${vencendo.length.toLocaleString('pt-BR')}</div><div class="metric-sublabel">atas vigentes perto do fim</div></div>
+            </div></div>
+            <div class="col-md-3"><div class="metric-card">
+                <div class="metric-header">Encerradas <i class="material-icons">history</i></div>
+                <div class="metric-body"><div class="metric-value">${encerradas.length.toLocaleString('pt-BR')}</div><div class="metric-sublabel">vigência já terminou</div></div>
+            </div></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6"><div class="chart-container">
+                <div class="chart-header"><p class="chart-title">Atas por Ano</p></div>
+                <div class="chart-wrapper"><canvas id="canvasAnoGE"></canvas></div>
+            </div></div>
+            <div class="col-md-6"><div class="chart-container">
+                <div class="chart-header"><p class="chart-title">Atas por Categoria</p></div>
+                <div class="chart-wrapper"><canvas id="canvasCategoriaGE"></canvas></div>
+            </div></div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-header-light">
+                <p class="table-title" style="color:#1a3a5c;">Atas vigentes — ordenadas pelo fim da vigência</p>
+                <span class="table-badge">${vigentes.length} vigente(s)</span>
+            </div>
+            <div class="table-fixed-header-container">
+                <table class="table">
+                    <thead><tr>
+                        <th>Nº da Ata</th><th>Objeto</th><th>Categoria</th><th>Vigência</th><th>Situação</th><th>Ata</th>
+                    </tr></thead>
+                    <tbody>${
+                        [...vigentes].sort((a, b) => a.vig_ord - b.vig_ord).map(d => `<tr>
+                            <td><a class="ata-link" onclick="abrirModalGE(${d.id})">${escapeHtml(d.numero)}</a></td>
+                            <td class="objeto-cell">${escapeHtml(d.objeto)}</td>
+                            <td>${escapeHtml(d.categoria)}</td>
+                            <td>${escapeHtml(d.vigencia)}</td>
+                            <td>${badgeSituacaoGE(d)}</td>
+                            <td>${linkAtaGE(d)}</td>
+                        </tr>`).join('') || '<tr><td colspan="6" class="text-center nao-aplica">Nenhuma ata vigente com os filtros aplicados.</td></tr>'
+                    }</tbody>
+                </table>
+            </div>
+        </div>`;
+
+    // Gráfico por ano (empilhado: vigentes x encerradas)
+    const anosBase = [...new Set(base.map(d => d.ano).filter(a => a !== '-'))].sort();
+    if (chartAnoGE) chartAnoGE.destroy();
+    chartAnoGE = new Chart(document.getElementById('canvasAnoGE'), {
+        type: 'bar',
+        data: {
+            labels: anosBase,
+            datasets: [
+                { label: 'Vigentes', data: anosBase.map(a => base.filter(d => d.ano === a && d.situacao === 'Vigente').length), backgroundColor: '#1a3a5c', borderRadius: 4 },
+                { label: 'Encerradas', data: anosBase.map(a => base.filter(d => d.ano === a && d.situacao === 'Encerrada').length), backgroundColor: '#9dd1ec', borderRadius: 4 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    // Gráfico por categoria
+    const contCat = {};
+    base.forEach(d => { contCat[d.categoria] = (contCat[d.categoria] || 0) + 1; });
+    const cats = Object.entries(contCat).sort((a, b) => b[1] - a[1]);
+    if (chartCategoriaGE) chartCategoriaGE.destroy();
+    chartCategoriaGE = new Chart(document.getElementById('canvasCategoriaGE'), {
+        type: 'bar',
+        data: { labels: cats.map(c => c[0]), datasets: [{ label: 'Nº de Atas', data: cats.map(c => c[1]), backgroundColor: '#1a3a5c', borderRadius: 4 }] },
+        options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+    setTimeout(iframeUpdateHeight, 300);
+}
+
+window.aplicarFiltrosGE = function() {
+    filtrosGE.ano = document.getElementById('filtroAnoGE').value;
+    filtrosGE.categoria = document.getElementById('filtroCategoriaGE').value;
+    filtrosGE.situacao = document.getElementById('filtroSituacaoGE').value;
+    renderizarVisaoGeralGE();
+};
+window.limparFiltrosGE = function() {
+    filtrosGE = { ano: '', categoria: '', situacao: '' };
+    renderizarVisaoGeralGE();
+};
+
+// ---------------- Consulta Individual ----------------
+function renderizarConsultaGE() {
+    const anos = [...new Set(dadosGE.map(d => d.ano).filter(a => a !== '-'))].sort().reverse();
+    const categorias = [...new Set(dadosGE.map(d => d.categoria))].sort();
+    const th = (col, rot) => `<th class="sortable-header" onclick="ordenarGE('${col}')">${rot} <i class="material-icons">unfold_more</i></th>`;
+
+    document.getElementById('ge-consulta-content').innerHTML = `
+        <div class="filter-container" style="margin-top:15px;">
+            <div class="filters-row">
+                <div class="filter-group"><div class="filter-label">Ano da Ata</div>
+                    <select class="modern-select" id="ciAnoGE" onchange="aplicarConsultaGE()">${opcoesSelect(anos, '', 'Todos')}</select></div>
+                <div class="filter-group"><div class="filter-label">Categoria</div>
+                    <select class="modern-select" id="ciCategoriaGE" onchange="aplicarConsultaGE()">${opcoesSelect(categorias, '', 'Todas')}</select></div>
+                <div class="filter-group"><div class="filter-label">Situação</div>
+                    <select class="modern-select" id="ciSituacaoGE" onchange="aplicarConsultaGE()">${opcoesSelect(['Vigente','Encerrada'], '', 'Todas')}</select></div>
+                <div class="filter-group"><div class="filter-label">Objeto</div>
+                    <input type="text" class="form-control" id="ciObjetoGE" placeholder="Ex.: medicamentos, notebooks..." oninput="aplicarConsultaGE()"></div>
+            </div>
+            <div class="botoes-abaixo">
+                <button class="btn-secondary-custom" onclick="limparConsultaGE()"><i class="material-icons">restart_alt</i> Limpar Filtros</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-header-light">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <button class="btn-export" onclick="exportarGECSV()"><i class="material-icons">description</i> CSV</button>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" class="form-control" id="buscaGE" placeholder="Buscar registros..." style="width:220px;" oninput="aplicarConsultaGE()">
+                    <span class="table-badge" id="badgeGE">Total de Registros: 0</span>
+                </div>
+            </div>
+            <div class="table-fixed-header-container">
+                <table class="table">
+                    <thead><tr>
+                        ${th('ano','Ano')}${th('numero','Nº da Ata')}${th('planejamento','Planejamento')}${th('categoria','Categoria')}
+                        ${th('objeto','Objeto')}${th('vig_ord','Vigência')}${th('situacao','Situação')}<th>Ata</th>
+                    </tr></thead>
+                    <tbody id="tbodyGE"></tbody>
+                </table>
+            </div>
+            <div class="pagination-container" id="paginacaoGEContainer"></div>
+        </div>`;
+    aplicarConsultaGE();
+}
+
+window.aplicarConsultaGE = function() {
+    const ano = document.getElementById('ciAnoGE').value;
+    const cat = document.getElementById('ciCategoriaGE').value;
+    const sit = document.getElementById('ciSituacaoGE').value;
+    const obj = document.getElementById('ciObjetoGE').value.trim().toLowerCase();
+    const busca = document.getElementById('buscaGE').value.trim().toLowerCase();
+    dadosFiltradosGE = dadosGE.filter(d => {
+        if (ano && d.ano !== ano) return false;
+        if (cat && d.categoria !== cat) return false;
+        if (sit && d.situacao !== sit) return false;
+        if (obj && !d.objeto.toLowerCase().includes(obj)) return false;
+        if (busca && !`${d.ano} ${d.numero} ${d.planejamento} ${d.categoria} ${d.objeto} ${d.vigencia} ${d.situacao}`.toLowerCase().includes(busca)) return false;
+        return true;
+    });
+    paginacaoGE.paginaAtual = 1;
+    renderizarTabelaGE();
+};
+
+window.limparConsultaGE = function() {
+    ['ciAnoGE','ciCategoriaGE','ciSituacaoGE','ciObjetoGE','buscaGE'].forEach(id => { document.getElementById(id).value = ''; });
+    aplicarConsultaGE();
+};
+
+window.ordenarGE = function(coluna) {
+    if (sortConfigGE.coluna === coluna) sortConfigGE.direcao = sortConfigGE.direcao === 'asc' ? 'desc' : 'asc';
+    else { sortConfigGE.coluna = coluna; sortConfigGE.direcao = coluna === 'vig_ord' ? 'desc' : 'asc'; }
+    renderizarTabelaGE();
+};
+
+function renderizarTabelaGE() {
+    const dados = ordenarLista(dadosFiltradosGE, sortConfigGE);
+    const pp = paginacaoGE.itensPorPagina;
+    const totalPaginas = Math.max(1, Math.ceil(dados.length / pp));
+    if (paginacaoGE.paginaAtual > totalPaginas) paginacaoGE.paginaAtual = totalPaginas;
+    const p = paginacaoGE.paginaAtual;
+    const inicio = (p - 1) * pp;
+
+    document.getElementById('tbodyGE').innerHTML = dados.slice(inicio, inicio + pp).map(d => `<tr>
+            <td>${escapeHtml(d.ano)}</td>
+            <td><a class="ata-link" onclick="abrirModalGE(${d.id})">${escapeHtml(d.numero)}</a></td>
+            <td>${escapeHtml(d.planejamento)}</td>
+            <td>${escapeHtml(d.categoria)}</td>
+            <td class="objeto-cell">${escapeHtml(d.objeto)}</td>
+            <td>${escapeHtml(d.vigencia)}</td>
+            <td>${badgeSituacaoGE(d)}</td>
+            <td>${linkAtaGE(d)}</td>
+        </tr>`).join('') || '<tr><td colspan="8" class="text-center nao-aplica">Nenhuma ata encontrada com os filtros aplicados.</td></tr>';
+
+    document.getElementById('badgeGE').textContent = `Total de Registros: ${dados.length}`;
+    document.getElementById('paginacaoGEContainer').innerHTML = `
+        <div class="pagination-info">Mostrando ${dados.length ? inicio + 1 : 0}–${Math.min(inicio + pp, dados.length)} de ${dados.length}
+            <div class="page-size-selector">Por página:
+                <select onchange="paginacaoGE.itensPorPagina=parseInt(this.value);paginacaoGE.paginaAtual=1;renderizarTabelaGE();">
+                    ${[10,25,50,100].map(n => `<option value="${n}" ${n===pp?'selected':''}>${n}</option>`).join('')}
+                </select>
+            </div>
+        </div>
+        <div class="pagination-controls">
+            <button onclick="mudarPaginaGE(1)" ${p===1?'disabled':''}>&laquo;</button>
+            <button onclick="mudarPaginaGE(${p-1})" ${p===1?'disabled':''}>&lsaquo;</button>
+            <span style="font-size:12px;padding:0 8px;">Página ${p} de ${totalPaginas}</span>
+            <button onclick="mudarPaginaGE(${p+1})" ${p===totalPaginas?'disabled':''}>&rsaquo;</button>
+            <button onclick="mudarPaginaGE(${totalPaginas})" ${p===totalPaginas?'disabled':''}>&raquo;</button>
+        </div>`;
+    setTimeout(iframeUpdateHeight, 200);
+}
+window.mudarPaginaGE = function(p) { paginacaoGE.paginaAtual = p; renderizarTabelaGE(); };
+
+window.abrirModalGE = function(id) {
+    const d = dadosGE.find(x => x.id === id);
+    if (!d) return;
+    modalAtaAtual = d;
+    document.getElementById('modalTitulo').textContent = 'Detalhes da Ata Gerenciada pelo Estado';
+    document.getElementById('modalContent').innerHTML = `
+        <div class="row g-2">
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Nº da Ata</div><div class="info-value highlight">${escapeHtml(d.numero)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Planejamento</div><div class="info-value">${escapeHtml(d.planejamento)}</div></div></div>
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Objeto</div><div class="info-value">${escapeHtml(d.objeto)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Categoria</div><div class="info-value">${escapeHtml(d.categoria)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Ano</div><div class="info-value">${escapeHtml(d.ano)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Vigência</div><div class="info-value">${escapeHtml(d.vigencia)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Situação</div><div class="info-value">${badgeSituacaoGE(d)}</div></div></div>
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Link da Ata (PDF)</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
+        </div>`;
+    const btnAbrir = document.getElementById('btnAbrirAtaModal');
+    if (d.link_ata) { btnAbrir.style.display = 'inline-flex'; btnAbrir.onclick = () => window.open(d.link_ata, '_blank'); }
+    else { btnAbrir.style.display = 'none'; }
+    window.__modalAberto = true;
+    const modalEl = document.getElementById('detailModal');
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    modalEl.addEventListener('hidden.bs.modal', () => { window.__modalAberto = false; setTimeout(iframeUpdateHeight, 200); }, { once: true });
+};
+
+window.exportarGECSV = function() {
+    const dados = ordenarLista(dadosFiltradosGE.length ? dadosFiltradosGE : dadosGE, sortConfigGE);
+    const csv = [['Ano','Nº da Ata','Planejamento','Categoria','Objeto','Vigência','Situação','Link da Ata'].join(';'),
+        ...dados.map(d => [d.ano, d.numero, d.planejamento, d.categoria, d.objeto, d.vigencia, d.situacao, d.link_ata]
+            .map(c => `"${(c ?? '').toString().replace(/"/g, '""')}"`).join(';'))
+    ].join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'atas_gerenciadas_estado.csv'; a.click();
+};
+
+// ---------------- Dicionário e Downloads ----------------
+function renderizarDicionarioGE() {
+    document.getElementById('ge-dicionario-content').innerHTML = `
+        <div class="metadata-container" style="margin-top:15px;">
+            <div class="metadata-header"><i class="material-icons">menu_book</i> Dicionário de Dados — Atas Gerenciadas pelo Estado</div>
+            <div style="padding:16px;">
+                <div class="criterio-box">
+                    <h6><i class="material-icons">info</i> O que são estas atas?</h6>
+                    <p>São atas de registro de preços em que o Estado de Minas Gerais é o <b>órgão gerenciador</b>: ele próprio conduziu o planejamento e a licitação (compras centrais e compras estaduais). São diferentes das <b>adesões (carona)</b>, em que órgãos de MG aderem a atas gerenciadas por outros entes.</p>
+                </div>
+                <table class="metadata-table">
+                    <thead><tr><th>Campo (Dashboard)</th><th>Origem no CSV</th><th>Descrição</th><th>Exemplo</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>ano</code></td><td><code>ano</code></td><td>Ano da ata de registro de preços.</td><td>2026</td></tr>
+                        <tr><td><code>numero</code></td><td><code>numero_da_ata</code></td><td>Número/ano da ata de registro de preços (ARP).</td><td>210/2026</td></tr>
+                        <tr><td><code>planejamento</code></td><td><code>planejamento</code></td><td>Número/ano do planejamento da contratação que originou a ata.</td><td>98/2026</td></tr>
+                        <tr><td><code>categoria</code></td><td><code>categoria</code></td><td>Grupo da ata: Compras Centrais de Medicamentos, Compras Estaduais de Medicamentos ou Materiais Diversos. "Não informada" quando a origem não traz o grupo.</td><td>Compras Centrais de Medicamentos</td></tr>
+                        <tr><td><code>objeto</code></td><td><code>objeto</code></td><td>Descrição resumida do que foi registrado.</td><td>COMPRA CENTRAL - MEDICAMENTOS VI</td></tr>
+                        <tr><td><code>vigencia</code></td><td><code>vigencia</code></td><td>Data final de vigência da ata (dd/mm/aaaa).</td><td>07/10/2027</td></tr>
+                        <tr><td><code>situacao</code></td><td><code>situacao</code></td><td>Calculada no painel a partir da vigência: <b>Vigente</b> se a vigência termina hoje ou depois; <b>Encerrada</b> se já terminou. Sem vigência informada, usa o valor do CSV. Atas vigentes que terminam em até ${DIAS_ALERTA_VENCIMENTO} dias recebem destaque.</td><td>Vigente</td></tr>
+                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o PDF da ata.</td><td>https://www.mg.gov.br/...pdf</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>`;
+}
+
+function renderizarDownloadsGE() {
+    const urlCSV = window.csvGEUrl || CSV_URLS_GE[0];
+    document.getElementById('ge-downloads-content').innerHTML = `
+        <div class="row g-3" style="margin-top:15px;">
+            <div class="col-md-4"><div class="btn-download-card">
+                <div class="dl-icon"><i class="material-icons">table_view</i></div>
+                <h6>Atas Gerenciadas pelo Estado (CSV)</h6>
+                <p>Base usada no painel, como publicada no repositório de dados abertos (separador ponto e vírgula).</p>
+                <a class="btn-pesquisa" href="${escapeHtml(urlCSV)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="material-icons">download</i> Baixar CSV original</a>
+            </div></div>
+            <div class="col-md-4"><div class="btn-download-card">
+                <div class="dl-icon"><i class="material-icons">filter_alt</i></div>
+                <h6>Resultado da Consulta (CSV)</h6>
+                <p>Exporta as atas filtradas na Consulta Individual, já com a situação calculada pela vigência.</p>
+                <button class="btn-pesquisa" onclick="exportarGECSV()"><i class="material-icons">download</i> Baixar CSV filtrado</button>
+            </div></div>
+            <div class="col-md-4"><div class="btn-download-card">
+                <div class="dl-icon"><i class="material-icons">public</i></div>
+                <h6>Portal Dados Abertos MG</h6>
+                <p>Conjunto de dados, histórico de versões e documentação no Portal de Dados Abertos do Governo de Minas Gerais.</p>
+                <a class="btn-secondary-custom" href="${DADOS_MG_URL}" target="_blank" rel="noopener"><i class="material-icons">open_in_new</i> Abrir Portal Dados MG</a>
+            </div></div>
+        </div>`;
+}
+
+// ---------------- Troca de módulo ----------------
+window.mudarModulo = function(modulo) {
+    if (modulo !== 'carona') modulo = 'gerenciadas';
+    document.getElementById('modulo-gerenciadas').style.display = modulo === 'gerenciadas' ? '' : 'none';
+    document.getElementById('modulo-carona').style.display = modulo === 'carona' ? '' : 'none';
+    document.querySelectorAll('.module-btn').forEach(b => b.classList.toggle('active', b.dataset.modulo === modulo));
+    // gráficos criados com o módulo escondido precisam ser redimensionados
+    [chartAnoGE, chartCategoriaGE, chartOrgao, chartTipo].forEach(c => { if (c) c.resize(); });
+    try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('modulo', modulo);
+        window.history.replaceState(null, '', url);
+    } catch (e) {}
+    setTimeout(iframeUpdateHeight, 300);
+};
+
+// ?modulo=carona|gerenciadas. Links antigos com filtros de carona (?orgao=, ?entidade=, ?tipo=) abrem o módulo de carona.
+function aplicarModuloDaURL() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        let modulo = params.get('modulo');
+        if (!modulo && (params.get('orgao') || params.get('entidade') || params.get('tipo'))) modulo = 'carona';
+        mudarModulo(modulo || 'gerenciadas');
+        if (modulo === 'carona' && (params.get('orgao') || params.get('entidade') || params.get('tipo') || params.get('ano')))
+            document.getElementById('consulta-tab').click();
+    } catch (e) { mudarModulo('gerenciadas'); }
 }
 
 // ============================================================
