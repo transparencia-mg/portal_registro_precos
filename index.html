@@ -421,7 +421,7 @@
             <button class="module-btn active" data-modulo="gerenciadas" onclick="mudarModulo('gerenciadas')">
                 <span class="module-icon"><i class="material-icons">account_balance</i></span>
                 <span><span class="module-title">Atas Gerenciadas pelo Estado</span>
-                <span class="module-desc">Registros de preços realizados pelo Estado de MG (compras centrais e estaduais)</span></span>
+                <span class="module-desc">Registros de preços realizados por órgãos e entidades do Estado de MG</span></span>
             </button>
             <button class="module-btn" data-modulo="carona" onclick="mudarModulo('carona')">
                 <span class="module-icon"><i class="material-icons">handshake</i></span>
@@ -1313,17 +1313,18 @@ function renderizarDownloads() {
 // ============================================================
 // 8b. MÓDULO "ATAS GERENCIADAS PELO ESTADO"
 //     Origem: dataset/data/atas_realizadas.csv
-//     Colunas: ano;planejamento;numero_da_ata;categoria;objeto;vigencia;situacao;link_da_ata
+//     Colunas: ano;orgao_gerenciador;sigla;planejamento;numero_da_ata;categoria;objeto;vigencia;
+//              situacao;link_da_ata;numero_de_controle_pncp
 //     A situação é recalculada pela data de vigência (Vigente / Encerrada),
 //     para continuar correta com o passar do tempo sem precisar editar o Excel.
 // ============================================================
 let dadosGE = [];
 let dadosFiltradosGE = [];
-let filtrosGE = { ano: '', categoria: '', situacao: '' };
+let filtrosGE = { ano: '', orgao: '', categoria: '', situacao: '' };
 let sortConfigGE = { coluna: 'vig_ord', direcao: 'desc' };
 let paginacaoGE = { paginaAtual: 1, itensPorPagina: 25 };
 let chartAnoGE = null;
-let chartCategoriaGE = null;
+let chartOrgaoGE = null;
 
 function lerDataBR(valor) {
     const s = (valor || '').toString().trim();
@@ -1350,11 +1351,18 @@ function parseAtaGE(row, idx) {
     } else {
         situacao = norm(row.situacao) || 'Encerrada';
     }
+    const controle = norm(row.numero_de_controle_pncp);
+    const mCtrl = controle.match(/^\d{14}-1-0*(\d+)\/(\d{4})/);
+    const numeroAta = norm(row.numero_da_ata);
     return {
         id: idx,
         ano: norm(row.ano) || '-',
+        orgao: norm(row.orgao_gerenciador) || 'Secretaria de Estado de Planejamento e Gestão',
+        sigla: norm(row.sigla) || 'SEPLAG',
         planejamento: norm(row.planejamento) || '-',
-        numero: norm(row.numero_da_ata) || '-',
+        // sem nº de ARP, mostra o sequencial da contratação no PNCP
+        numero: numeroAta || (mCtrl ? `${mCtrl[1]}/${mCtrl[2]} (PNCP)` : '-'),
+        controle_pncp: controle,
         categoria: norm(row.categoria) || 'Não informada',
         objeto: norm(row.objeto) || '-',
         vigencia: formatarDataBR(vig),
@@ -1398,6 +1406,7 @@ function opcoesSelect(valores, selecionado, rotuloTodos) {
 function obterDadosFiltradosGE() {
     return dadosGE.filter(d => {
         if (filtrosGE.ano && d.ano !== filtrosGE.ano) return false;
+        if (filtrosGE.orgao && d.sigla !== filtrosGE.orgao) return false;
         if (filtrosGE.categoria && d.categoria !== filtrosGE.categoria) return false;
         if (filtrosGE.situacao && d.situacao !== filtrosGE.situacao) return false;
         return true;
@@ -1413,12 +1422,15 @@ function renderizarVisaoGeralGE() {
 
     const anos = [...new Set(dadosGE.map(d => d.ano).filter(a => a !== '-'))].sort().reverse();
     const categorias = [...new Set(dadosGE.map(d => d.categoria))].sort();
+    const siglasGE = [...new Set(dadosGE.map(d => d.sigla))].sort();
 
     document.getElementById('ge-visao-content').innerHTML = `
         <div class="filter-container" style="margin-top:15px;">
             <div class="filters-row">
                 <div class="filter-group"><div class="filter-label">Ano da Ata</div>
                     <select class="modern-select" id="filtroAnoGE">${opcoesSelect(anos, filtrosGE.ano, 'Todos')}</select></div>
+                <div class="filter-group"><div class="filter-label">Órgão Gerenciador</div>
+                    <select class="modern-select" id="filtroOrgaoGE">${opcoesSelect(siglasGE, filtrosGE.orgao, 'Todos')}</select></div>
                 <div class="filter-group"><div class="filter-label">Categoria</div>
                     <select class="modern-select" id="filtroCategoriaGE">${opcoesSelect(categorias, filtrosGE.categoria, 'Todas')}</select></div>
                 <div class="filter-group"><div class="filter-label">Situação</div>
@@ -1433,7 +1445,7 @@ function renderizarVisaoGeralGE() {
         <div class="row g-3 mb-3">
             <div class="col-md-3"><div class="metric-card">
                 <div class="metric-header">Total de Atas <i class="material-icons">description</i></div>
-                <div class="metric-body"><div class="metric-value">${base.length.toLocaleString('pt-BR')}</div><div class="metric-sublabel">atas de registro de preços do Estado</div></div>
+                <div class="metric-body"><div class="metric-value">${base.length.toLocaleString('pt-BR')}</div><div class="metric-sublabel">de ${new Set(base.map(d => d.sigla)).size} órgão(s) gerenciador(es)</div></div>
             </div></div>
             <div class="col-md-3"><div class="metric-card">
                 <div class="metric-header">Vigentes <i class="material-icons">check_circle</i></div>
@@ -1455,8 +1467,8 @@ function renderizarVisaoGeralGE() {
                 <div class="chart-wrapper"><canvas id="canvasAnoGE"></canvas></div>
             </div></div>
             <div class="col-md-6"><div class="chart-container">
-                <div class="chart-header"><p class="chart-title">Atas por Categoria</p></div>
-                <div class="chart-wrapper"><canvas id="canvasCategoriaGE"></canvas></div>
+                <div class="chart-header"><p class="chart-title">Atas por Órgão Gerenciador (Top 15)</p></div>
+                <div class="chart-wrapper"><canvas id="canvasOrgaoGE"></canvas></div>
             </div></div>
         </div>
 
@@ -1468,13 +1480,13 @@ function renderizarVisaoGeralGE() {
             <div class="table-fixed-header-container">
                 <table class="table">
                     <thead><tr>
-                        <th>Nº da Ata</th><th>Objeto</th><th>Categoria</th><th>Vigência</th><th>Situação</th><th>Ata</th>
+                        <th>Nº da Ata</th><th>Órgão</th><th>Objeto</th><th>Vigência</th><th>Situação</th><th>Ata</th>
                     </tr></thead>
                     <tbody>${
                         [...vigentes].sort((a, b) => a.vig_ord - b.vig_ord).map(d => `<tr>
                             <td><a class="ata-link" onclick="abrirModalGE(${d.id})">${escapeHtml(d.numero)}</a></td>
+                            <td title="${escapeHtml(d.orgao)}">${escapeHtml(d.sigla)}</td>
                             <td class="objeto-cell">${escapeHtml(d.objeto)}</td>
-                            <td>${escapeHtml(d.categoria)}</td>
                             <td>${escapeHtml(d.vigencia)}</td>
                             <td>${badgeSituacaoGE(d)}</td>
                             <td>${linkAtaGE(d)}</td>
@@ -1503,18 +1515,18 @@ function renderizarVisaoGeralGE() {
         }
     });
 
-    // Gráfico por categoria
-    const contCat = {};
-    base.forEach(d => { contCat[d.categoria] = (contCat[d.categoria] || 0) + 1; });
-    const cats = Object.entries(contCat).sort((a, b) => b[1] - a[1]);
-    if (chartCategoriaGE) chartCategoriaGE.destroy();
-    chartCategoriaGE = new Chart(document.getElementById('canvasCategoriaGE'), {
+    // Gráfico por órgão gerenciador
+    const contOrg = {};
+    base.forEach(d => { contOrg[d.sigla] = (contOrg[d.sigla] || 0) + 1; });
+    const orgs = Object.entries(contOrg).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    if (chartOrgaoGE) chartOrgaoGE.destroy();
+    chartOrgaoGE = new Chart(document.getElementById('canvasOrgaoGE'), {
         type: 'bar',
-        data: { labels: cats.map(c => c[0]), datasets: [{ label: 'Nº de Atas', data: cats.map(c => c[1]), backgroundColor: '#1a3a5c', borderRadius: 4 }] },
+        data: { labels: orgs.map(c => c[0]), datasets: [{ label: 'Nº de Atas', data: orgs.map(c => c[1]), backgroundColor: '#1a3a5c', borderRadius: 4 }] },
         options: {
             indexAxis: 'y', responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+            scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { autoSkip: false } } }
         }
     });
     setTimeout(iframeUpdateHeight, 300);
@@ -1522,12 +1534,13 @@ function renderizarVisaoGeralGE() {
 
 window.aplicarFiltrosGE = function() {
     filtrosGE.ano = document.getElementById('filtroAnoGE').value;
+    filtrosGE.orgao = document.getElementById('filtroOrgaoGE').value;
     filtrosGE.categoria = document.getElementById('filtroCategoriaGE').value;
     filtrosGE.situacao = document.getElementById('filtroSituacaoGE').value;
     renderizarVisaoGeralGE();
 };
 window.limparFiltrosGE = function() {
-    filtrosGE = { ano: '', categoria: '', situacao: '' };
+    filtrosGE = { ano: '', orgao: '', categoria: '', situacao: '' };
     renderizarVisaoGeralGE();
 };
 
@@ -1535,6 +1548,7 @@ window.limparFiltrosGE = function() {
 function renderizarConsultaGE() {
     const anos = [...new Set(dadosGE.map(d => d.ano).filter(a => a !== '-'))].sort().reverse();
     const categorias = [...new Set(dadosGE.map(d => d.categoria))].sort();
+    const siglasGE = [...new Set(dadosGE.map(d => d.sigla))].sort();
     const th = (col, rot) => `<th class="sortable-header" onclick="ordenarGE('${col}')">${rot} <i class="material-icons">unfold_more</i></th>`;
 
     document.getElementById('ge-consulta-content').innerHTML = `
@@ -1542,6 +1556,8 @@ function renderizarConsultaGE() {
             <div class="filters-row">
                 <div class="filter-group"><div class="filter-label">Ano da Ata</div>
                     <select class="modern-select" id="ciAnoGE" onchange="aplicarConsultaGE()">${opcoesSelect(anos, '', 'Todos')}</select></div>
+                <div class="filter-group"><div class="filter-label">Órgão Gerenciador</div>
+                    <select class="modern-select" id="ciOrgaoGE" onchange="aplicarConsultaGE()">${opcoesSelect(siglasGE, '', 'Todos')}</select></div>
                 <div class="filter-group"><div class="filter-label">Categoria</div>
                     <select class="modern-select" id="ciCategoriaGE" onchange="aplicarConsultaGE()">${opcoesSelect(categorias, '', 'Todas')}</select></div>
                 <div class="filter-group"><div class="filter-label">Situação</div>
@@ -1567,7 +1583,7 @@ function renderizarConsultaGE() {
             <div class="table-fixed-header-container">
                 <table class="table">
                     <thead><tr>
-                        ${th('ano','Ano')}${th('numero','Nº da Ata')}${th('planejamento','Planejamento')}${th('categoria','Categoria')}
+                        ${th('ano','Ano')}${th('sigla','Órgão')}${th('numero','Nº da Ata')}${th('categoria','Categoria')}
                         ${th('objeto','Objeto')}${th('vig_ord','Vigência')}${th('situacao','Situação')}<th>Ata</th>
                     </tr></thead>
                     <tbody id="tbodyGE"></tbody>
@@ -1580,16 +1596,18 @@ function renderizarConsultaGE() {
 
 window.aplicarConsultaGE = function() {
     const ano = document.getElementById('ciAnoGE').value;
+    const org = document.getElementById('ciOrgaoGE').value;
     const cat = document.getElementById('ciCategoriaGE').value;
     const sit = document.getElementById('ciSituacaoGE').value;
     const obj = document.getElementById('ciObjetoGE').value.trim().toLowerCase();
     const busca = document.getElementById('buscaGE').value.trim().toLowerCase();
     dadosFiltradosGE = dadosGE.filter(d => {
         if (ano && d.ano !== ano) return false;
+        if (org && d.sigla !== org) return false;
         if (cat && d.categoria !== cat) return false;
         if (sit && d.situacao !== sit) return false;
         if (obj && !d.objeto.toLowerCase().includes(obj)) return false;
-        if (busca && !`${d.ano} ${d.numero} ${d.planejamento} ${d.categoria} ${d.objeto} ${d.vigencia} ${d.situacao}`.toLowerCase().includes(busca)) return false;
+        if (busca && !`${d.ano} ${d.sigla} ${d.orgao} ${d.numero} ${d.planejamento} ${d.categoria} ${d.objeto} ${d.vigencia} ${d.situacao}`.toLowerCase().includes(busca)) return false;
         return true;
     });
     paginacaoGE.paginaAtual = 1;
@@ -1597,7 +1615,7 @@ window.aplicarConsultaGE = function() {
 };
 
 window.limparConsultaGE = function() {
-    ['ciAnoGE','ciCategoriaGE','ciSituacaoGE','ciObjetoGE','buscaGE'].forEach(id => { document.getElementById(id).value = ''; });
+    ['ciAnoGE','ciOrgaoGE','ciCategoriaGE','ciSituacaoGE','ciObjetoGE','buscaGE'].forEach(id => { document.getElementById(id).value = ''; });
     aplicarConsultaGE();
 };
 
@@ -1617,8 +1635,8 @@ function renderizarTabelaGE() {
 
     document.getElementById('tbodyGE').innerHTML = dados.slice(inicio, inicio + pp).map(d => `<tr>
             <td>${escapeHtml(d.ano)}</td>
+            <td title="${escapeHtml(d.orgao)}">${escapeHtml(d.sigla)}</td>
             <td><a class="ata-link" onclick="abrirModalGE(${d.id})">${escapeHtml(d.numero)}</a></td>
-            <td>${escapeHtml(d.planejamento)}</td>
             <td>${escapeHtml(d.categoria)}</td>
             <td class="objeto-cell">${escapeHtml(d.objeto)}</td>
             <td>${escapeHtml(d.vigencia)}</td>
@@ -1655,12 +1673,14 @@ window.abrirModalGE = function(id) {
         <div class="row g-2">
             <div class="col-md-6"><div class="info-item"><div class="info-label">Nº da Ata</div><div class="info-value highlight">${escapeHtml(d.numero)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Planejamento</div><div class="info-value">${escapeHtml(d.planejamento)}</div></div></div>
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Órgão Gerenciador</div><div class="info-value">${escapeHtml(d.orgao)} (${escapeHtml(d.sigla)})</div></div></div>
             <div class="col-md-12"><div class="info-item"><div class="info-label">Objeto</div><div class="info-value">${escapeHtml(d.objeto)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Categoria</div><div class="info-value">${escapeHtml(d.categoria)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Ano</div><div class="info-value">${escapeHtml(d.ano)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Vigência</div><div class="info-value">${escapeHtml(d.vigencia)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Situação</div><div class="info-value">${badgeSituacaoGE(d)}</div></div></div>
-            <div class="col-md-12"><div class="info-item"><div class="info-label">Link da Ata (PDF)</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
+            ${d.controle_pncp ? `<div class="col-md-12"><div class="info-item"><div class="info-label">Nº de Controle PNCP</div><div class="info-value">${escapeHtml(d.controle_pncp)}</div></div></div>` : ''}
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Link da Ata</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
         </div>`;
     const btnAbrir = document.getElementById('btnAbrirAtaModal');
     if (d.link_ata) { btnAbrir.style.display = 'inline-flex'; btnAbrir.onclick = () => window.open(d.link_ata, '_blank'); }
@@ -1673,8 +1693,8 @@ window.abrirModalGE = function(id) {
 
 window.exportarGECSV = function() {
     const dados = ordenarLista(dadosFiltradosGE.length ? dadosFiltradosGE : dadosGE, sortConfigGE);
-    const csv = [['Ano','Nº da Ata','Planejamento','Categoria','Objeto','Vigência','Situação','Link da Ata'].join(';'),
-        ...dados.map(d => [d.ano, d.numero, d.planejamento, d.categoria, d.objeto, d.vigencia, d.situacao, d.link_ata]
+    const csv = [['Ano','Órgão Gerenciador','Sigla','Nº da Ata','Planejamento','Categoria','Objeto','Vigência','Situação','Link da Ata','Nº de Controle PNCP'].join(';'),
+        ...dados.map(d => [d.ano, d.orgao, d.sigla, d.numero, d.planejamento, d.categoria, d.objeto, d.vigencia, d.situacao, d.link_ata, d.controle_pncp]
             .map(c => `"${(c ?? '').toString().replace(/"/g, '""')}"`).join(';'))
     ].join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv' });
@@ -1689,19 +1709,21 @@ function renderizarDicionarioGE() {
             <div style="padding:16px;">
                 <div class="criterio-box">
                     <h6><i class="material-icons">info</i> O que são estas atas?</h6>
-                    <p>São atas de registro de preços em que o Estado de Minas Gerais é o <b>órgão gerenciador</b>: ele próprio conduziu o planejamento e a licitação (compras centrais e compras estaduais). São diferentes das <b>adesões (carona)</b>, em que órgãos de MG aderem a atas gerenciadas por outros entes.</p>
+                    <p>São atas de registro de preços em que um órgão ou entidade do Estado de Minas Gerais é o <b>órgão gerenciador</b>: ele próprio conduziu o planejamento e a licitação (compras centrais e estaduais da SEPLAG e atas próprias de outros órgãos estaduais, publicadas no PNCP). São diferentes das <b>adesões (carona)</b>, em que órgãos de MG aderem a atas gerenciadas por outros entes.</p>
                 </div>
                 <table class="metadata-table">
                     <thead><tr><th>Campo (Dashboard)</th><th>Origem no CSV</th><th>Descrição</th><th>Exemplo</th></tr></thead>
                     <tbody>
                         <tr><td><code>ano</code></td><td><code>ano</code></td><td>Ano da ata de registro de preços.</td><td>2026</td></tr>
-                        <tr><td><code>numero</code></td><td><code>numero_da_ata</code></td><td>Número/ano da ata de registro de preços (ARP).</td><td>210/2026</td></tr>
+                        <tr><td><code>orgao</code> / <code>sigla</code></td><td><code>orgao_gerenciador</code> / <code>sigla</code></td><td>Órgão ou entidade estadual gerenciador da ata e sua sigla.</td><td>Polícia Militar do Estado de Minas Gerais / PMMG</td></tr>
+                        <tr><td><code>numero</code></td><td><code>numero_da_ata</code></td><td>Número/ano da ata de registro de preços (ARP). Quando não informado, o painel mostra o sequencial da contratação no PNCP, marcado com "(PNCP)".</td><td>210/2026</td></tr>
                         <tr><td><code>planejamento</code></td><td><code>planejamento</code></td><td>Número/ano do planejamento da contratação que originou a ata.</td><td>98/2026</td></tr>
-                        <tr><td><code>categoria</code></td><td><code>categoria</code></td><td>Grupo da ata: Compras Centrais de Medicamentos, Compras Estaduais de Medicamentos ou Materiais Diversos. "Não informada" quando a origem não traz o grupo.</td><td>Compras Centrais de Medicamentos</td></tr>
+                        <tr><td><code>categoria</code></td><td><code>categoria</code></td><td>Grupo da ata: Compras Centrais de Medicamentos, Compras Estaduais de Medicamentos ou Materiais Diversos (SEPLAG); "Outros órgãos estaduais" para atas de outros gerenciadores; "Não informada" quando a origem não traz o grupo.</td><td>Compras Centrais de Medicamentos</td></tr>
                         <tr><td><code>objeto</code></td><td><code>objeto</code></td><td>Descrição resumida do que foi registrado.</td><td>COMPRA CENTRAL - MEDICAMENTOS VI</td></tr>
                         <tr><td><code>vigencia</code></td><td><code>vigencia</code></td><td>Data final de vigência da ata (dd/mm/aaaa).</td><td>07/10/2027</td></tr>
                         <tr><td><code>situacao</code></td><td><code>situacao</code></td><td>Calculada no painel a partir da vigência: <b>Vigente</b> se a vigência termina hoje ou depois; <b>Encerrada</b> se já terminou. Sem vigência informada, usa o valor do CSV. Atas vigentes que terminam em até ${DIAS_ALERTA_VENCIMENTO} dias recebem destaque.</td><td>Vigente</td></tr>
-                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o PDF da ata.</td><td>https://www.mg.gov.br/...pdf</td></tr>
+                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o PDF da ata ou para a página da ata no PNCP.</td><td>https://pncp.gov.br/app/atas/...</td></tr>
+                        <tr><td><code>controle_pncp</code></td><td><code>numero_de_controle_pncp</code></td><td>Número de controle da ata no PNCP (CNPJ-1-sequencial/ano-sequencial da ata).</td><td>16695025000197-1-000123/2025-000001</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1740,7 +1762,7 @@ window.mudarModulo = function(modulo) {
     document.getElementById('modulo-carona').style.display = modulo === 'carona' ? '' : 'none';
     document.querySelectorAll('.module-btn').forEach(b => b.classList.toggle('active', b.dataset.modulo === modulo));
     // gráficos criados com o módulo escondido precisam ser redimensionados
-    [chartAnoGE, chartCategoriaGE, chartOrgao, chartTipo].forEach(c => { if (c) c.resize(); });
+    [chartAnoGE, chartOrgaoGE, chartOrgao, chartTipo].forEach(c => { if (c) c.resize(); });
     try {
         const url = new URL(window.location.href);
         url.searchParams.set('modulo', modulo);
