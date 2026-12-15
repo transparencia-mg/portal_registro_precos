@@ -379,10 +379,6 @@
         .badge-vencendo  { background: #fff4d6; color: #8a5a00; border: 1px solid #f5dc9a; }
         .badge-encerrada { background: #e9ecef; color: #495057; border: 1px solid #ced4da; }
         .objeto-cell { min-width: 260px; }
-        .aviso-atualidade { display: flex; gap: 10px; align-items: flex-start; background: #f8fafd; border: 1px solid #e3e9f1; border-left: 4px solid #20445d; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; font-size: 12.5px; color: #334155; line-height: 1.5; }
-        .aviso-atualidade .material-icons { font-size: 18px !important; color: #20445d; margin-top: 1px; }
-        .aviso-atualidade.alerta { border-left-color: #c58a00; background: #fffaf0; }
-        .aviso-atualidade.alerta .material-icons { color: #c58a00; }
         .link-duplo { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
 
         /* ============================================================
@@ -445,7 +441,6 @@
 
         <!-- ===================== MÓDULO: ATAS GERENCIADAS PELO ESTADO ===================== -->
         <div class="modulo" id="modulo-gerenciadas">
-            <div id="aviso-atualidade-ge"></div>
             <div class="nav-tabs-container" style="margin-top:0;">
                 <ul class="nav nav-tabs" id="tabsGE" role="tablist">
                     <li class="nav-item"><button class="nav-link active" id="ge-visao-tab" data-bs-toggle="tab" data-bs-target="#ge-visao"><i class="material-icons">bar_chart</i>Visão Geral</button></li>
@@ -464,7 +459,6 @@
 
         <!-- ===================== MÓDULO: ADESÕES (CARONA) ===================== -->
         <div class="modulo" id="modulo-carona" style="display:none;">
-            <div id="aviso-atualidade-carona"></div>
             <!-- Navegação por abas -->
             <div class="nav-tabs-container" style="margin-top:0;">
                 <ul class="nav nav-tabs" id="dashboardTabs" role="tablist">
@@ -706,7 +700,6 @@ async function carregarDados() {
         dadosCompletos = rows.map((r, i) => parseAta(r, i));
         renderizarVisaoGeral();
         renderizarConsulta();
-        renderAvisoAtualidadeCarona();
     } else {
         console.error(resCarona.reason);
         document.getElementById('visao-geral-content').innerHTML = htmlErroCarga('Não foi possível carregar as atas de adesão (carona). Tente novamente mais tarde.');
@@ -721,7 +714,6 @@ async function carregarDados() {
         dadosGE = rows.map((r, i) => parseAtaGE(r, i));
         renderizarVisaoGeralGE();
         renderizarConsultaGE();
-        renderAvisoAtualidadeGE();
     } else {
         console.error(resGE.reason);
         document.getElementById('ge-visao-content').innerHTML = htmlErroCarga('Não foi possível carregar as atas gerenciadas pelo Estado. Tente novamente mais tarde.');
@@ -755,43 +747,8 @@ function atualizarCabecalho() {
             if (!iso) throw new Error('sem data');
             window.dataAtualizacaoBase = new Date(iso);
             spanData.textContent = window.dataAtualizacaoBase.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-            renderAvisoAtualidadeCarona();
-            renderAvisoAtualidadeGE();
         })
-        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); renderAvisoAtualidadeCarona(); renderAvisoAtualidadeGE(); });
-}
-
-// Aviso de atualidade das adesões (critério de atualidade: informação mais recente com até 30 dias)
-function renderAvisoAtualidadeCarona() {
-    const el = document.getElementById('aviso-atualidade-carona');
-    if (!el || !dadosCompletos.length) return;
-    const ultima = dadosCompletos.filter(d => d.data_ord > 0).sort((a, b) => b.data_ord - a.data_ord)[0];
-    if (!ultima) { el.innerHTML = ''; return; }
-    const ref = window.dataAtualizacaoBase || new Date();
-    const refTxt = ref.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-    const dias = Math.floor((ref.getTime() - ultima.data_ord) / 86400000);
-    const semNovas = dias > 30;
-    el.innerHTML = `<div class="aviso-atualidade ${semNovas ? 'alerta' : ''}">
-        <i class="material-icons">${semNovas ? 'info' : 'event_available'}</i>
-        <div>Última adesão (carona) registrada em <b>${escapeHtml(ultima.data_publicacao)}</b>. Base de dados atualizada em <b>${escapeHtml(refTxt)}</b>.
-        ${semNovas ? `<br>Não houve novas adesões registradas entre ${escapeHtml(ultima.data_publicacao)} e ${escapeHtml(refTxt)}.` : ''}</div>
-    </div>`;
-}
-
-function renderAvisoAtualidadeGE() {
-    const el = document.getElementById('aviso-atualidade-ge');
-    if (!el || !dadosGE.length) return;
-    const ultima = dadosGE.filter(d => d.pub_ord > 0).sort((a, b) => b.pub_ord - a.pub_ord)[0];
-    if (!ultima) { el.innerHTML = ''; return; }
-    const ref = window.dataAtualizacaoBase || new Date();
-    const refTxt = ref.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-    const dataUlt = ultima.publicacao !== '-' ? ultima.publicacao : ultima.assinatura;
-    const semNovas = Math.floor((ref.getTime() - ultima.pub_ord) / 86400000) > 30;
-    el.innerHTML = `<div class="aviso-atualidade ${semNovas ? 'alerta' : ''}">
-        <i class="material-icons">${semNovas ? 'info' : 'event_available'}</i>
-        <div>Última ata publicada em <b>${escapeHtml(dataUlt)}</b> (${escapeHtml(ultima.sigla)} – ${escapeHtml(ultima.objeto)}). Base de dados atualizada em <b>${escapeHtml(refTxt)}</b>.
-        ${semNovas ? `<br>Não houve novas atas publicadas entre ${escapeHtml(dataUlt)} e ${escapeHtml(refTxt)}.` : ''}</div>
-    </div>`;
+        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); });
 }
 
 function htmlLinksAtaCarona(d) {
