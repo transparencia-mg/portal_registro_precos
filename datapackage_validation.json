@@ -1,6 +1,6 @@
 {
   "version": "4.16.6",
-  "time": 0.096,
+  "time": 0.121,
   "errors": [],
   "tasks": [
     {
@@ -54,13 +54,13 @@
         "title": "Insira um título humanamente legível para este recurso.",
         "description": "Insira a descrição/explicação detalhada deste recurso.",
         "stats": {
-          "hash": "ff350228670e043d75edbe5fbbc90cc0",
-          "bytes": 175716,
+          "hash": "a82b19ad767570f36b46cb6ff1aa0f69",
+          "bytes": 175735,
           "fields": 8,
           "rows": 679
         }
       },
-      "time": 0.051,
+      "time": 0.066,
       "scope": [
         "hash-count-error",
         "byte-count-error",
@@ -1222,11 +1222,11 @@
           "fieldPosition": 9,
           "cells": [
             "2023",
-            "ESPMG",
+            "ESP-MG",
             "Fundação Universidade do Estado de Santa Catarina",
             "Ata de Registro de Preços",
             "1167/2022",
-            "Corpo de Bombeiros Militar de Minas Gerais",
+            "Escola de Saúde Pública do Estado de Minas Gerais",
             "2023-07-28",
             "https://compras.mg.gov.br/wp-content/uploads/fund-univ-do-estado-santa-catarina-28.07.2023.pdf",
             ""
@@ -1255,7 +1255,7 @@
             "Consórcio Intermunicipal de Saúde e de Políticas Públicas de Desenvolvimento da Região do Calcário – CISREC",
             "Ata de Registro de Preços",
             "028/2022",
-            "Corpo de Bombeiros Militar de Minas Gerais",
+            "Escola de Saúde Pública do Estado de Minas Gerais",
             "2023-06-14",
             "https://compras.mg.gov.br/wp-content/uploads/esp-mg-14-06-2023.pdf",
             ""
@@ -19867,7 +19867,7 @@
           "rows": 0
         }
       },
-      "time": 0.029,
+      "time": 0.037,
       "scope": [
         "hash-count-error",
         "byte-count-error",
