@@ -754,7 +754,7 @@ function atualizarCabecalho() {
 function htmlLinksAtaCarona(d) {
     const partes = [];
     if (d.link_integra) partes.push(`<a class="ata-link" href="${escapeHtml(d.link_integra)}" target="_blank" rel="noopener"><i class="material-icons">picture_as_pdf</i> Íntegra da ata</a>`);
-    if (d.link_ata) partes.push(`<a class="ata-link" href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener"><i class="material-icons">description</i> ${d.link_integra ? 'Aviso de adesão' : 'Abrir'}</a>`);
+    if (d.link_ata) partes.push(`<a class="ata-link" href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener"><i class="material-icons">description</i> ${d.link_integra ? 'Documento da adesão' : 'Abrir'}</a>`);
     return partes.length ? `<div class="link-duplo">${partes.join('')}</div>` : '<span class="nao-aplica">Não disponível</span>';
 }
 
@@ -1243,7 +1243,7 @@ window.abrirModalAta = function(id) {
             <div class="col-md-12"><div class="info-item"><div class="info-label">Órgão da Ata</div><div class="info-value">${escapeHtml(d.orgao)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Data de Publicação</div><div class="info-value">${escapeHtml(d.data_publicacao)}</div></div></div>
             <div class="col-md-12"><div class="info-item"><div class="info-label">Íntegra da Ata (órgão gerenciador)</div><div class="info-value">${d.link_integra ? `<a href="${escapeHtml(d.link_integra)}" target="_blank" rel="noopener">${escapeHtml(d.link_integra)}</a>` : '<span class="nao-aplica">Não informada</span>'}</div></div></div>
-            <div class="col-md-12"><div class="info-item"><div class="info-label">Aviso / Documento de Adesão</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Documento da Adesão</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
         </div>`;
     const btnAbrir = document.getElementById('btnAbrirAtaModal');
     const linkPrincipal = d.link_integra || d.link_ata;
@@ -1258,7 +1258,7 @@ window.abrirModalAta = function(id) {
 
 window.exportarCICSV = function() {
     const dados = dadosFiltradosCI.length ? dadosFiltradosCI : dadosCompletos;
-    const csv = [['Ano','Sigla','Entidade Aderente (Carona)','Tipo de Instrumento','Número','Órgão da Ata','Data de Publicação','Link do Aviso de Adesão','Link da Íntegra da Ata'].join(';'),
+    const csv = [['Ano','Sigla','Entidade Aderente (Carona)','Tipo de Instrumento','Número','Órgão da Ata','Data de Publicação','Link do Documento da Adesão','Link da Íntegra da Ata'].join(';'),
         ...dados.map(d => [d.ano, d.sigla, d.entidade_aderente, d.tipo_instrumento, d.numero, d.orgao, d.data_publicacao, d.link_ata, d.link_integra]
             .map(c => `"${(c??'').toString().replace(/"/g,'""')}"`).join(';'))
     ].join('\n');
@@ -1284,7 +1284,7 @@ function renderizarDicionario() {
                         <tr><td><code>numero</code></td><td><code>numero</code></td><td>Número/exercício do instrumento (Nº/Ano).</td><td>060/2023</td></tr>
                         <tr><td><code>orgao</code></td><td><code>orgao</code></td><td>Órgão, entidade ou consórcio (de MG ou de outro ente federativo) que é o gestor/dono da ata de registro de preços original, ou seja, quem realizou a licitação. Varia a cada linha, mesmo para uma mesma sigla aderente.</td><td>Consórcio Interfederativo Santa Catarina – CINCATARINA</td></tr>
                         <tr><td><code>data_publicacao</code></td><td><code>data_de_publicacao</code></td><td>Data de divulgação da adesão, no formato dd/mm/aaaa.</td><td>27/12/2023</td></tr>
-                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o documento de divulgação da adesão (aviso de intenção de adesão ou ofício) publicado pelo órgão aderente.</td><td>https://compras.mg.gov.br/wp-content/uploads/...pdf</td></tr>
+                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o documento da adesão: aviso de intenção de adesão/ofício publicado pelo órgão aderente ou, para adesões levantadas no PNCP, a página do contrato/empenho decorrente da adesão.</td><td>https://compras.mg.gov.br/wp-content/uploads/...pdf</td></tr>
                         <tr><td><code>link_integra</code></td><td><code>link_da_integra_da_ata</code></td><td>Link para a íntegra da ata de registro de preços aderida, publicada pelo órgão gerenciador (PDF ou página da ata no PNCP).</td><td>https://pncp.gov.br/app/atas/...</td></tr>
                     </tbody>
                 </table>
