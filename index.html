@@ -379,6 +379,11 @@
         .badge-vencendo  { background: #fff4d6; color: #8a5a00; border: 1px solid #f5dc9a; }
         .badge-encerrada { background: #e9ecef; color: #495057; border: 1px solid #ced4da; }
         .objeto-cell { min-width: 260px; }
+        .aviso-atualidade { display: flex; gap: 10px; align-items: flex-start; background: #f8fafd; border: 1px solid #e3e9f1; border-left: 4px solid #20445d; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; font-size: 12.5px; color: #334155; line-height: 1.5; }
+        .aviso-atualidade .material-icons { font-size: 18px !important; color: #20445d; margin-top: 1px; }
+        .aviso-atualidade.alerta { border-left-color: #c58a00; background: #fffaf0; }
+        .aviso-atualidade.alerta .material-icons { color: #c58a00; }
+        .link-duplo { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
 
         /* ============================================================
            16. RESPONSIVIDADE
@@ -458,6 +463,7 @@
 
         <!-- ===================== MÓDULO: ADESÕES (CARONA) ===================== -->
         <div class="modulo" id="modulo-carona" style="display:none;">
+            <div id="aviso-atualidade-carona"></div>
             <!-- Navegação por abas -->
             <div class="nav-tabs-container" style="margin-top:0;">
                 <ul class="nav nav-tabs" id="dashboardTabs" role="tablist">
@@ -633,6 +639,8 @@ function parseAta(row, idx) {
     const numero = norm(row.numero) || '-';
     const entidade = norm(row.entidade_aderente_carona) || '-';
     const linkAta = norm(row.link_da_ata);
+    // Íntegra da ata do órgão gerenciador (opcional). link_da_ata continua sendo o aviso/ofício de adesão.
+    const linkIntegra = norm(row.link_da_integra_da_ata);
 
     // Data de publicação: aceita dd/mm/aaaa, dd.mm.aaaa ou aaaa-mm-dd
     let dataStr = norm(row.data_de_publicacao);
@@ -659,7 +667,8 @@ function parseAta(row, idx) {
         entidade_aderente: entidade,
         data_publicacao: dataStr || '-',
         data_ord: dataOrd,
-        link_ata: linkAta
+        link_ata: linkAta,
+        link_integra: linkIntegra
     };
 }
 
@@ -696,6 +705,7 @@ async function carregarDados() {
         dadosCompletos = rows.map((r, i) => parseAta(r, i));
         renderizarVisaoGeral();
         renderizarConsulta();
+        renderAvisoAtualidadeCarona();
     } else {
         console.error(resCarona.reason);
         document.getElementById('visao-geral-content').innerHTML = htmlErroCarga('Não foi possível carregar as atas de adesão (carona). Tente novamente mais tarde.');
@@ -741,9 +751,35 @@ function atualizarCabecalho() {
             const iso = commits && commits[0] && commits[0].commit &&
                         (commits[0].commit.committer?.date || commits[0].commit.author?.date);
             if (!iso) throw new Error('sem data');
-            spanData.textContent = new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+            window.dataAtualizacaoBase = new Date(iso);
+            spanData.textContent = window.dataAtualizacaoBase.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+            renderAvisoAtualidadeCarona();
         })
-        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); });
+        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); renderAvisoAtualidadeCarona(); });
+}
+
+// Aviso de atualidade das adesões (critério de atualidade: informação mais recente com até 30 dias)
+function renderAvisoAtualidadeCarona() {
+    const el = document.getElementById('aviso-atualidade-carona');
+    if (!el || !dadosCompletos.length) return;
+    const ultima = dadosCompletos.filter(d => d.data_ord > 0).sort((a, b) => b.data_ord - a.data_ord)[0];
+    if (!ultima) { el.innerHTML = ''; return; }
+    const ref = window.dataAtualizacaoBase || new Date();
+    const refTxt = ref.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    const dias = Math.floor((ref.getTime() - ultima.data_ord) / 86400000);
+    const semNovas = dias > 30;
+    el.innerHTML = `<div class="aviso-atualidade ${semNovas ? 'alerta' : ''}">
+        <i class="material-icons">${semNovas ? 'info' : 'event_available'}</i>
+        <div>Última adesão (carona) registrada em <b>${escapeHtml(ultima.data_publicacao)}</b>. Base de dados atualizada em <b>${escapeHtml(refTxt)}</b>.
+        ${semNovas ? `<br>Não houve novas adesões registradas entre ${escapeHtml(ultima.data_publicacao)} e ${escapeHtml(refTxt)}.` : ''}</div>
+    </div>`;
+}
+
+function htmlLinksAtaCarona(d) {
+    const partes = [];
+    if (d.link_integra) partes.push(`<a class="ata-link" href="${escapeHtml(d.link_integra)}" target="_blank" rel="noopener"><i class="material-icons">picture_as_pdf</i> Íntegra da ata</a>`);
+    if (d.link_ata) partes.push(`<a class="ata-link" href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener"><i class="material-icons">description</i> ${d.link_integra ? 'Aviso de adesão' : 'Abrir'}</a>`);
+    return partes.length ? `<div class="link-duplo">${partes.join('')}</div>` : '<span class="nao-aplica">Não disponível</span>';
 }
 
 // ============================================================
@@ -1191,7 +1227,7 @@ function renderizarTabelaCI() {
             <td>${escapeHtml(d.numero)}</td>
             <td>${escapeHtml(d.orgao)}</td>
             <td>${escapeHtml(d.data_publicacao)}</td>
-            <td>${d.link_ata ? `<a class="ata-link" href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener"><i class="material-icons">picture_as_pdf</i> Abrir</a>` : '<span class="nao-aplica">Não disponível</span>'}</td>
+            <td>${htmlLinksAtaCarona(d)}</td>
         </tr>
     `).join('') || '<tr><td colspan="8" class="text-center nao-aplica">Nenhuma ata encontrada com os filtros aplicados.</td></tr>';
 
@@ -1219,7 +1255,7 @@ window.mudarPaginaCI = function(p) { paginacaoCI.paginaAtual = p; renderizarTabe
 window.abrirModalAta = function(id) {
     const d = dadosCompletos.find(x => x.id === id);
     if (!d) return;
-    modalAtaAtual = d;
+    modalAtaAtual = Object.assign({}, d, { link_ata: d.link_integra || d.link_ata });
     document.getElementById('modalTitulo').textContent = 'Detalhes da Ata de Adesão (Carona)';
     document.getElementById('modalContent').innerHTML = `
         <div class="row g-2">
@@ -1230,10 +1266,12 @@ window.abrirModalAta = function(id) {
             <div class="col-md-6"><div class="info-item"><div class="info-label">Número</div><div class="info-value highlight">${escapeHtml(d.numero)}</div></div></div>
             <div class="col-md-12"><div class="info-item"><div class="info-label">Órgão da Ata</div><div class="info-value">${escapeHtml(d.orgao)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Data de Publicação</div><div class="info-value">${escapeHtml(d.data_publicacao)}</div></div></div>
-            <div class="col-md-6"><div class="info-item"><div class="info-label">Link da Ata (PDF)</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Íntegra da Ata (órgão gerenciador)</div><div class="info-value">${d.link_integra ? `<a href="${escapeHtml(d.link_integra)}" target="_blank" rel="noopener">${escapeHtml(d.link_integra)}</a>` : '<span class="nao-aplica">Não informada</span>'}</div></div></div>
+            <div class="col-md-12"><div class="info-item"><div class="info-label">Aviso / Documento de Adesão</div><div class="info-value">${d.link_ata ? `<a href="${escapeHtml(d.link_ata)}" target="_blank" rel="noopener">${escapeHtml(d.link_ata)}</a>` : '<span class="nao-aplica">Não disponível</span>'}</div></div></div>
         </div>`;
     const btnAbrir = document.getElementById('btnAbrirAtaModal');
-    if (d.link_ata) { btnAbrir.style.display = 'inline-flex'; btnAbrir.onclick = () => window.open(d.link_ata, '_blank'); }
+    const linkPrincipal = d.link_integra || d.link_ata;
+    if (linkPrincipal) { btnAbrir.style.display = 'inline-flex'; btnAbrir.onclick = () => window.open(linkPrincipal, '_blank'); }
     else { btnAbrir.style.display = 'none'; }
 
     window.__modalAberto = true;
@@ -1244,8 +1282,8 @@ window.abrirModalAta = function(id) {
 
 window.exportarCICSV = function() {
     const dados = dadosFiltradosCI.length ? dadosFiltradosCI : dadosCompletos;
-    const csv = [['Ano','Sigla','Entidade Aderente (Carona)','Tipo de Instrumento','Número','Órgão da Ata','Data de Publicação','Link da Ata'].join(';'),
-        ...dados.map(d => [d.ano, d.sigla, d.entidade_aderente, d.tipo_instrumento, d.numero, d.orgao, d.data_publicacao, d.link_ata]
+    const csv = [['Ano','Sigla','Entidade Aderente (Carona)','Tipo de Instrumento','Número','Órgão da Ata','Data de Publicação','Link do Aviso de Adesão','Link da Íntegra da Ata'].join(';'),
+        ...dados.map(d => [d.ano, d.sigla, d.entidade_aderente, d.tipo_instrumento, d.numero, d.orgao, d.data_publicacao, d.link_ata, d.link_integra]
             .map(c => `"${(c??'').toString().replace(/"/g,'""')}"`).join(';'))
     ].join('\n');
     const blob = new Blob(['\uFEFF'+csv], {type:'text/csv'});
@@ -1270,7 +1308,8 @@ function renderizarDicionario() {
                         <tr><td><code>numero</code></td><td><code>numero</code></td><td>Número/exercício do instrumento (Nº/Ano).</td><td>060/2023</td></tr>
                         <tr><td><code>orgao</code></td><td><code>orgao</code></td><td>Órgão, entidade ou consórcio (de MG ou de outro ente federativo) que é o gestor/dono da ata de registro de preços original, ou seja, quem realizou a licitação. Varia a cada linha, mesmo para uma mesma sigla aderente.</td><td>Consórcio Interfederativo Santa Catarina – CINCATARINA</td></tr>
                         <tr><td><code>data_publicacao</code></td><td><code>data_de_publicacao</code></td><td>Data de divulgação da adesão, no formato dd/mm/aaaa.</td><td>27/12/2023</td></tr>
-                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link direto para o arquivo PDF com a íntegra da ata de adesão.</td><td>https://compras.mg.gov.br/wp-content/uploads/...pdf</td></tr>
+                        <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o documento de divulgação da adesão (aviso de intenção de adesão ou ofício) publicado pelo órgão aderente.</td><td>https://compras.mg.gov.br/wp-content/uploads/...pdf</td></tr>
+                        <tr><td><code>link_integra</code></td><td><code>link_da_integra_da_ata</code></td><td>Link para a íntegra da ata de registro de preços aderida, publicada pelo órgão gerenciador (PDF ou página da ata no PNCP).</td><td>https://pncp.gov.br/app/atas/...</td></tr>
                     </tbody>
                 </table>
             </div>
