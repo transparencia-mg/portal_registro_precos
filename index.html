@@ -629,14 +629,28 @@ function carregarDados() {
     });
 }
 
+// Data exibida = data do último commit que alterou a pasta "dataset" no GitHub.
+// Se a API do GitHub não responder (ex.: limite de requisições), usa como
+// alternativa a data de publicação mais recente presente na base.
+const GITHUB_COMMITS_DATASET_URL = 'https://api.github.com/repos/transparencia-mg/portal_registro_precos/commits?path=dataset&sha=main&per_page=1';
+
 function atualizarCabecalho() {
-    if (!dadosCompletos.length) return;
-    // A data exibida corresponde à data da última atualização da pasta "dataset"
-    // (data de publicação mais recente presente na base de dados).
-    const comData = dadosCompletos.filter(d => d.data_ord > 0).sort((a,b) => b.data_ord - a.data_ord);
-    const maisRecente = comData.length ? comData[0] : null;
     const spanData = document.getElementById('data-atualizacao-header');
-    spanData.textContent = maisRecente ? maisRecente.data_publicacao : '-';
+
+    const usarFallback = () => {
+        const comData = dadosCompletos.filter(d => d.data_ord > 0).sort((a,b) => b.data_ord - a.data_ord);
+        spanData.textContent = comData.length ? comData[0].data_publicacao : '-';
+    };
+
+    fetch(GITHUB_COMMITS_DATASET_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(commits => {
+            const iso = commits && commits[0] && commits[0].commit &&
+                        (commits[0].commit.committer?.date || commits[0].commit.author?.date);
+            if (!iso) throw new Error('sem data');
+            spanData.textContent = new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+        })
+        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); });
 }
 
 // ============================================================
