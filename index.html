@@ -445,6 +445,7 @@
 
         <!-- ===================== MÓDULO: ATAS GERENCIADAS PELO ESTADO ===================== -->
         <div class="modulo" id="modulo-gerenciadas">
+            <div id="aviso-atualidade-ge"></div>
             <div class="nav-tabs-container" style="margin-top:0;">
                 <ul class="nav nav-tabs" id="tabsGE" role="tablist">
                     <li class="nav-item"><button class="nav-link active" id="ge-visao-tab" data-bs-toggle="tab" data-bs-target="#ge-visao"><i class="material-icons">bar_chart</i>Visão Geral</button></li>
@@ -720,6 +721,7 @@ async function carregarDados() {
         dadosGE = rows.map((r, i) => parseAtaGE(r, i));
         renderizarVisaoGeralGE();
         renderizarConsultaGE();
+        renderAvisoAtualidadeGE();
     } else {
         console.error(resGE.reason);
         document.getElementById('ge-visao-content').innerHTML = htmlErroCarga('Não foi possível carregar as atas gerenciadas pelo Estado. Tente novamente mais tarde.');
@@ -754,8 +756,9 @@ function atualizarCabecalho() {
             window.dataAtualizacaoBase = new Date(iso);
             spanData.textContent = window.dataAtualizacaoBase.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
             renderAvisoAtualidadeCarona();
+            renderAvisoAtualidadeGE();
         })
-        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); renderAvisoAtualidadeCarona(); });
+        .catch(err => { console.warn('Data de atualização via GitHub indisponível:', err); usarFallback(); renderAvisoAtualidadeCarona(); renderAvisoAtualidadeGE(); });
 }
 
 // Aviso de atualidade das adesões (critério de atualidade: informação mais recente com até 30 dias)
@@ -772,6 +775,22 @@ function renderAvisoAtualidadeCarona() {
         <i class="material-icons">${semNovas ? 'info' : 'event_available'}</i>
         <div>Última adesão (carona) registrada em <b>${escapeHtml(ultima.data_publicacao)}</b>. Base de dados atualizada em <b>${escapeHtml(refTxt)}</b>.
         ${semNovas ? `<br>Não houve novas adesões registradas entre ${escapeHtml(ultima.data_publicacao)} e ${escapeHtml(refTxt)}.` : ''}</div>
+    </div>`;
+}
+
+function renderAvisoAtualidadeGE() {
+    const el = document.getElementById('aviso-atualidade-ge');
+    if (!el || !dadosGE.length) return;
+    const ultima = dadosGE.filter(d => d.pub_ord > 0).sort((a, b) => b.pub_ord - a.pub_ord)[0];
+    if (!ultima) { el.innerHTML = ''; return; }
+    const ref = window.dataAtualizacaoBase || new Date();
+    const refTxt = ref.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    const dataUlt = ultima.publicacao !== '-' ? ultima.publicacao : ultima.assinatura;
+    const semNovas = Math.floor((ref.getTime() - ultima.pub_ord) / 86400000) > 30;
+    el.innerHTML = `<div class="aviso-atualidade ${semNovas ? 'alerta' : ''}">
+        <i class="material-icons">${semNovas ? 'info' : 'event_available'}</i>
+        <div>Última ata publicada em <b>${escapeHtml(dataUlt)}</b> (${escapeHtml(ultima.sigla)} – ${escapeHtml(ultima.objeto)}). Base de dados atualizada em <b>${escapeHtml(refTxt)}</b>.
+        ${semNovas ? `<br>Não houve novas atas publicadas entre ${escapeHtml(dataUlt)} e ${escapeHtml(refTxt)}.` : ''}</div>
     </div>`;
 }
 
@@ -1384,7 +1403,9 @@ function parseAtaGE(row, idx) {
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     const vig = lerDataBR(row.vigencia);
     let situacao, dias = null;
-    if (vig) {
+    if (norm(row.situacao) === 'Cancelada') {
+        situacao = 'Cancelada';
+    } else if (vig) {
         dias = Math.round((vig - hoje) / 86400000);
         situacao = dias >= 0 ? 'Vigente' : 'Encerrada';
     } else {
@@ -1402,6 +1423,9 @@ function parseAtaGE(row, idx) {
         // sem nº de ARP, mostra o sequencial da contratação no PNCP
         numero: numeroAta || (mCtrl ? `${mCtrl[1]}/${mCtrl[2]} (PNCP)` : '-'),
         controle_pncp: controle,
+        assinatura: formatarDataBR(lerDataBR(row.data_de_assinatura)),
+        publicacao: formatarDataBR(lerDataBR(row.data_de_publicacao)),
+        pub_ord: (lerDataBR(row.data_de_publicacao) || lerDataBR(row.data_de_assinatura) || { getTime: () => 0 }).getTime(),
         categoria: norm(row.categoria) || 'Não informada',
         objeto: norm(row.objeto) || '-',
         vigencia: formatarDataBR(vig),
@@ -1416,6 +1440,7 @@ function badgeSituacaoGE(d) {
     if (d.situacao === 'Vigente' && d.dias_restantes !== null && d.dias_restantes <= DIAS_ALERTA_VENCIMENTO)
         return `<span class="badge-tipo badge-vencendo" title="Vence em ${d.dias_restantes} dia(s)">Vigente · vence em ${d.dias_restantes}d</span>`;
     if (d.situacao === 'Vigente') return '<span class="badge-tipo badge-vigente">Vigente</span>';
+    if (d.situacao === 'Cancelada') return '<span class="badge-tipo badge-encerrada" style="text-decoration:line-through;">Cancelada</span>';
     return '<span class="badge-tipo badge-encerrada">Encerrada</span>';
 }
 
@@ -1473,7 +1498,7 @@ function renderizarVisaoGeralGE() {
                 <div class="filter-group"><div class="filter-label">Categoria</div>
                     <select class="modern-select" id="filtroCategoriaGE">${opcoesSelect(categorias, filtrosGE.categoria, 'Todas')}</select></div>
                 <div class="filter-group"><div class="filter-label">Situação</div>
-                    <select class="modern-select" id="filtroSituacaoGE">${opcoesSelect(['Vigente','Encerrada'], filtrosGE.situacao, 'Todas')}</select></div>
+                    <select class="modern-select" id="filtroSituacaoGE">${opcoesSelect(['Vigente','Encerrada','Cancelada'], filtrosGE.situacao, 'Todas')}</select></div>
             </div>
             <div class="botoes-abaixo">
                 <button class="btn-pesquisa" onclick="aplicarFiltrosGE()"><i class="material-icons">refresh</i> Atualizar Filtros</button>
@@ -1600,7 +1625,7 @@ function renderizarConsultaGE() {
                 <div class="filter-group"><div class="filter-label">Categoria</div>
                     <select class="modern-select" id="ciCategoriaGE" onchange="aplicarConsultaGE()">${opcoesSelect(categorias, '', 'Todas')}</select></div>
                 <div class="filter-group"><div class="filter-label">Situação</div>
-                    <select class="modern-select" id="ciSituacaoGE" onchange="aplicarConsultaGE()">${opcoesSelect(['Vigente','Encerrada'], '', 'Todas')}</select></div>
+                    <select class="modern-select" id="ciSituacaoGE" onchange="aplicarConsultaGE()">${opcoesSelect(['Vigente','Encerrada','Cancelada'], '', 'Todas')}</select></div>
                 <div class="filter-group"><div class="filter-label">Objeto</div>
                     <input type="text" class="form-control" id="ciObjetoGE" placeholder="Ex.: medicamentos, notebooks..." oninput="aplicarConsultaGE()"></div>
             </div>
@@ -1623,7 +1648,7 @@ function renderizarConsultaGE() {
                 <table class="table">
                     <thead><tr>
                         ${th('ano','Ano')}${th('sigla','Órgão')}${th('numero','Nº da Ata')}${th('categoria','Categoria')}
-                        ${th('objeto','Objeto')}${th('vig_ord','Vigência')}${th('situacao','Situação')}<th>Ata</th>
+                        ${th('objeto','Objeto')}${th('pub_ord','Publicação')}${th('vig_ord','Vigência')}${th('situacao','Situação')}<th>Ata</th>
                     </tr></thead>
                     <tbody id="tbodyGE"></tbody>
                 </table>
@@ -1678,10 +1703,11 @@ function renderizarTabelaGE() {
             <td><a class="ata-link" onclick="abrirModalGE(${d.id})">${escapeHtml(d.numero)}</a></td>
             <td>${escapeHtml(d.categoria)}</td>
             <td class="objeto-cell">${escapeHtml(d.objeto)}</td>
+            <td>${escapeHtml(d.publicacao)}</td>
             <td>${escapeHtml(d.vigencia)}</td>
             <td>${badgeSituacaoGE(d)}</td>
             <td>${linkAtaGE(d)}</td>
-        </tr>`).join('') || '<tr><td colspan="8" class="text-center nao-aplica">Nenhuma ata encontrada com os filtros aplicados.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="9" class="text-center nao-aplica">Nenhuma ata encontrada com os filtros aplicados.</td></tr>';
 
     document.getElementById('badgeGE').textContent = `Total de Registros: ${dados.length}`;
     document.getElementById('paginacaoGEContainer').innerHTML = `
@@ -1716,6 +1742,8 @@ window.abrirModalGE = function(id) {
             <div class="col-md-12"><div class="info-item"><div class="info-label">Objeto</div><div class="info-value">${escapeHtml(d.objeto)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Categoria</div><div class="info-value">${escapeHtml(d.categoria)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Ano</div><div class="info-value">${escapeHtml(d.ano)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Data de Assinatura</div><div class="info-value">${escapeHtml(d.assinatura)}</div></div></div>
+            <div class="col-md-6"><div class="info-item"><div class="info-label">Data de Publicação</div><div class="info-value">${escapeHtml(d.publicacao)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Vigência</div><div class="info-value">${escapeHtml(d.vigencia)}</div></div></div>
             <div class="col-md-6"><div class="info-item"><div class="info-label">Situação</div><div class="info-value">${badgeSituacaoGE(d)}</div></div></div>
             ${d.controle_pncp ? `<div class="col-md-12"><div class="info-item"><div class="info-label">Nº de Controle PNCP</div><div class="info-value">${escapeHtml(d.controle_pncp)}</div></div></div>` : ''}
@@ -1732,8 +1760,8 @@ window.abrirModalGE = function(id) {
 
 window.exportarGECSV = function() {
     const dados = ordenarLista(dadosFiltradosGE.length ? dadosFiltradosGE : dadosGE, sortConfigGE);
-    const csv = [['Ano','Órgão Gerenciador','Sigla','Nº da Ata','Planejamento','Categoria','Objeto','Vigência','Situação','Link da Ata','Nº de Controle PNCP'].join(';'),
-        ...dados.map(d => [d.ano, d.orgao, d.sigla, d.numero, d.planejamento, d.categoria, d.objeto, d.vigencia, d.situacao, d.link_ata, d.controle_pncp]
+    const csv = [['Ano','Órgão Gerenciador','Sigla','Nº da Ata','Planejamento','Categoria','Objeto','Data de Assinatura','Data de Publicação','Vigência','Situação','Link da Ata','Nº de Controle PNCP'].join(';'),
+        ...dados.map(d => [d.ano, d.orgao, d.sigla, d.numero, d.planejamento, d.categoria, d.objeto, d.assinatura, d.publicacao, d.vigencia, d.situacao, d.link_ata, d.controle_pncp]
             .map(c => `"${(c ?? '').toString().replace(/"/g, '""')}"`).join(';'))
     ].join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv' });
@@ -1759,8 +1787,10 @@ function renderizarDicionarioGE() {
                         <tr><td><code>planejamento</code></td><td><code>planejamento</code></td><td>Número/ano do planejamento da contratação que originou a ata.</td><td>98/2026</td></tr>
                         <tr><td><code>categoria</code></td><td><code>categoria</code></td><td>Grupo da ata: Compras Centrais de Medicamentos, Compras Estaduais de Medicamentos ou Materiais Diversos (SEPLAG); "Outros órgãos estaduais" para atas de outros gerenciadores; "Não informada" quando a origem não traz o grupo.</td><td>Compras Centrais de Medicamentos</td></tr>
                         <tr><td><code>objeto</code></td><td><code>objeto</code></td><td>Descrição resumida do que foi registrado.</td><td>COMPRA CENTRAL - MEDICAMENTOS VI</td></tr>
+                        <tr><td><code>assinatura</code></td><td><code>data_de_assinatura</code></td><td>Data de assinatura da ata (dd/mm/aaaa), quando disponível no PNCP.</td><td>07/10/2026</td></tr>
+                        <tr><td><code>publicacao</code></td><td><code>data_de_publicacao</code></td><td>Data de publicação da ata no PNCP (dd/mm/aaaa).</td><td>08/10/2026</td></tr>
                         <tr><td><code>vigencia</code></td><td><code>vigencia</code></td><td>Data final de vigência da ata (dd/mm/aaaa).</td><td>07/10/2027</td></tr>
-                        <tr><td><code>situacao</code></td><td><code>situacao</code></td><td>Calculada no painel a partir da vigência: <b>Vigente</b> se a vigência termina hoje ou depois; <b>Encerrada</b> se já terminou. Sem vigência informada, usa o valor do CSV. Atas vigentes que terminam em até ${DIAS_ALERTA_VENCIMENTO} dias recebem destaque.</td><td>Vigente</td></tr>
+                        <tr><td><code>situacao</code></td><td><code>situacao</code></td><td>Calculada no painel a partir da vigência: <b>Vigente</b> se a vigência termina hoje ou depois; <b>Encerrada</b> se já terminou; <b>Cancelada</b> quando a ata foi cancelada no PNCP. Sem vigência informada, usa o valor do CSV. Atas vigentes que terminam em até ${DIAS_ALERTA_VENCIMENTO} dias recebem destaque.</td><td>Vigente</td></tr>
                         <tr><td><code>link_ata</code></td><td><code>link_da_ata</code></td><td>Link para o PDF da ata ou para a página da ata no PNCP.</td><td>https://pncp.gov.br/app/atas/...</td></tr>
                         <tr><td><code>controle_pncp</code></td><td><code>numero_de_controle_pncp</code></td><td>Número de controle da ata no PNCP (CNPJ-1-sequencial/ano-sequencial da ata).</td><td>16695025000197-1-000123/2025-000001</td></tr>
                     </tbody>
