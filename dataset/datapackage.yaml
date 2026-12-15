@@ -2,23 +2,62 @@ name: portal_registro_precos
 owner_org: ''
 profile: data-package
 resources:
-  - description: Insira a descrição/explicação detalhada deste recurso.
-    dialect:
-      delimiter: ;
-    encoding: utf-8-sig
+  - path: data/atas_carona.csv
+    name: atas_carona
+    profile: tabular-data-resource
+    scheme: file
     format: csv
     hashing: md5
-    name: atas
-    path: data/atas.csv
-    profile: tabular-data-resource
+    encoding: utf-8-sig
+    dialect:
+      delimiter: ;
     schema:
       fields:
-        - name: pagina
+        - name: ano
+          type: integer
+        - name: sigla
           type: string
-        - name: nome
+        - name: orgao
           type: string
-        - name: arquivo
+        - name: tipo_de_instrumento
           type: string
-    scheme: file
+        - name: numero
+          type: string
+        - name: entidade_aderente_carona
+          type: string
+        - name: data_de_publicacao
+          type: date
+        - name: link_da_ata
+          type: string
     title: Insira um título humanamente legível para este recurso.
+    description: Insira a descrição/explicação detalhada deste recurso.
+  - path: data/atas_realizadas.csv
+    name: atas_realizadas
+    profile: tabular-data-resource
+    scheme: file
+    format: csv
+    hashing: md5
+    encoding: utf-8-sig
+    dialect:
+      delimiter: ;
+    schema:
+      fields:
+        - name: ano
+          type: integer
+        - name: planejamento
+          type: string
+        - name: numero_da_ata
+          type: string
+        - name: categoria
+          type: string
+        - name: objeto
+          type: string
+        - name: vigencia
+          type: any
+        - name: situacao
+          type: string
+        - name: link_da_ata
+          type: string
+    title: Insira um título humanamente legível para este recurso.
+    description: Insira a descrição/explicação detalhada deste recurso.
 title: Portal_registro_precos
